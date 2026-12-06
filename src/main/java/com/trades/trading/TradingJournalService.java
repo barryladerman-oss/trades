@@ -8,6 +8,7 @@ import com.trades.persistence.TradingJournalMapper;
 import com.trades.persistence.TradingJournalMapper.ImportedLeg;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -42,7 +43,6 @@ public class TradingJournalService {
         this(mapper, orderMapper, gateway, new TradierEnvironment(new TradierProperties(null, null)));
     }
 
-    @Autowired
     public TradingJournalService(TradingJournalMapper mapper, TradeOrderMapper orderMapper,
                                  TradierGateway gateway, TradierEnvironment environmentSource) {
         this.mapper = mapper;
@@ -51,19 +51,19 @@ public class TradingJournalService {
         this.environmentSource = environmentSource;
     }
 
+    @Autowired
+    public TradingJournalService(TradingJournalMapper mapper, TradeOrderMapper orderMapper,
+                                 TradierGateway gateway, TradierEnvironment environmentSource,
+                                 ObjectProvider<OrdersCsv> ordersCsvProvider,
+                                 ObjectProvider<StatementFills> statementsProvider) {
+        this(mapper, orderMapper, gateway, environmentSource);
+        this.ordersCsv = ordersCsvProvider.getIfAvailable();
+        this.statements = statementsProvider.getIfAvailable();
+    }
+
     private boolean historyImported;
     private StatementFills statements;
     private OrdersCsv ordersCsv;
-
-    @Autowired(required = false)
-    void setOrdersCsv(OrdersCsv ordersCsv) {
-        this.ordersCsv = ordersCsv;
-    }
-
-    @Autowired(required = false)
-    void setStatements(StatementFills statements) {
-        this.statements = statements;
-    }
 
     @Scheduled(initialDelayString = "${trades.journal-import.initial-delay-ms:20000}",
             fixedDelayString = "${trades.journal-import.interval-ms:300000}")
@@ -82,6 +82,7 @@ public class TradingJournalService {
     /** Returns the number of order legs written. */
     @Transactional
     public int importOrders() {
+        invalidatePairingCache();
         String environment = environmentSource.environment();
         int written = importEnvironment(gateway.accountOrders(), environment);
         String other = TradierProperties.LIVE.equals(environment) ? TradierProperties.SANDBOX : TradierProperties.LIVE;
@@ -102,6 +103,7 @@ public class TradingJournalService {
      */
     @Transactional
     public int importHistory() {
+        invalidatePairingCache();
         String environment = environmentSource.environment();
         mapper.deleteImportedHistoryEvents();
         mapper.deleteImportedHistoryOrderLegs();
@@ -114,10 +116,10 @@ public class TradingJournalService {
                 continue;
             }
             try {
-                java.util.Map<String, Integer> covered = new java.util.HashMap<>();
+                java.util.Map<String, List<OrdersCsv.CoveredLeg>> covered = new java.util.HashMap<>();
                 if (TradierProperties.LIVE.equals(target) && ordersCsv != null) {
                     List<ObjectNode> exported = ordersCsv.load();
-                    covered = OrdersCsv.filledLegKeys(exported);
+                    covered = OrdersCsv.filledLegsByKey(exported);
                     LOGGER.info("Loaded {} orders from exported CSVs.", exported.size());
                     for (JsonNode order : exported) {
                         written += importOrder(order, target);
@@ -131,7 +133,8 @@ public class TradingJournalService {
         return written;
     }
 
-    private int importHistoryEvents(JsonNode response, String environment, java.util.Map<String, Integer> covered) {
+    private int importHistoryEvents(JsonNode response, String environment,
+                                    java.util.Map<String, List<OrdersCsv.CoveredLeg>> covered) {
         List<JsonNode> events = asList(response.path("history").path("event"));
         java.util.Collections.reverse(events);
         events.sort(java.util.Comparator.comparing(event -> text(event, "date") == null ? "" : text(event, "date")));
@@ -145,7 +148,12 @@ public class TradingJournalService {
         for (JsonNode event : events) {
             String type = text(event, "type");
             if ("option".equals(type)) {
-                positions.remove(text(event.path("option"), "symbol"));
+                String optionSymbol = text(event.path("option"), "symbol");
+                if (optionSymbol != null) {
+                    mapper.upsertOptionOutcome(optionSymbol, environment, optionOutcome(event),
+                            timestamp(event, "date"), TradierCostData.withoutCosts(event));
+                    positions.remove(optionSymbol);
+                }
                 continue;
             }
             JsonNode trade = event.path("trade");
@@ -169,11 +177,10 @@ public class TradingJournalService {
                 closing = confirmed;
             }
             positions.put(optionSymbol, position.add(signed));
-            Integer remaining = covered.get(OrdersCsv.fillKey(text(event, "date").substring(0, 10), optionSymbol,
-                    buy, quantity));
-            if (remaining != null && remaining > 0) {
-                covered.put(OrdersCsv.fillKey(text(event, "date").substring(0, 10), optionSymbol, buy, quantity),
-                        remaining - 1);
+            String fillKey = OrdersCsv.fillKey(text(event, "date"), optionSymbol, buy, quantity);
+            List<OrdersCsv.CoveredLeg> coveredLegs = covered.get(fillKey);
+            if (coveredLegs != null && !coveredLegs.isEmpty()) {
+                coveredLegs.remove(0);
                 continue;
             }
 
@@ -320,12 +327,14 @@ public class TradingJournalService {
                     option == null ? null : option.optionType(), action(side), environment,
                     text(order, "class"), text(order, "type"), text(order, "status"), text(order, "duration"),
                     decimal(order, "quantity"), decimal(order, "price"), decimal(order, "avg_fill_price"),
-                    decimal(order, "exec_quantity"), timestamp(order, "create_date"),
+                    decimal(order, "exec_quantity"),
+                    timestamp(order, "create_date"),
                     timestamp(order, "transaction_date"), action(side) == null ? side : action(side),
                     text(leg, "option_symbol"),
                     option == null ? null : option.expiration(), option == null ? null : option.strike(),
                     text(leg, "status"), decimal(leg, "quantity"), decimal(leg, "avg_fill_price"),
-                    decimal(leg, "exec_quantity"), decimal(leg, "remaining_quantity"), leg.toString()));
+                    decimal(leg, "exec_quantity"), decimal(leg, "remaining_quantity"),
+                    TradierCostData.withoutCosts(leg)));
             index++;
         }
         syncOrder(order, orderId, symbol, symbolPk, spreadType, legNodes, parsed, environment);
@@ -383,7 +392,8 @@ public class TradingJournalService {
         }
         if (tradierStatus != null && !tradierStatus.equals(previousStatus)) {
             addEvent(symbolPk, orderPk, orderId, "STATUS", "GET /v1/accounts/{accountId}/orders",
-                    null, "{\"order\":" + order + "}", transacted == null ? created : transacted);
+                    null, "{\"order\":" + TradierCostData.withoutCosts(order) + "}",
+                    transacted == null ? created : transacted);
         }
     }
 
@@ -460,6 +470,33 @@ public class TradingJournalService {
     private static BigDecimal decimal(JsonNode node, String field) {
         JsonNode value = node.path(field);
         return value.isMissingNode() || value.isNull() ? null : new BigDecimal(value.asText());
+    }
+
+    private void invalidatePairingCache() {
+        mapper.deleteJournalPairings();
+        mapper.deleteJournalPairingSnapshots();
+    }
+
+    private static String optionOutcome(JsonNode event) {
+        String details = java.util.stream.Stream.of(
+                text(event, "description"),
+                text(event, "action"),
+                text(event, "transaction_type"),
+                text(event.path("option"), "description"),
+                text(event.path("option"), "action"),
+                text(event.path("option"), "type"))
+                .filter(java.util.Objects::nonNull)
+                .map(value -> value.toLowerCase(Locale.ROOT)).reduce("", (first, second) -> first + " " + second);
+        if (details.contains("assign")) {
+            return "ASSIGNED";
+        }
+        if (details.contains("exercis")) {
+            return "EXERCISED";
+        }
+        if (details.contains("expir")) {
+            return "EXPIRED";
+        }
+        return "OPTION_EVENT";
     }
 
     private static LocalDateTime timestamp(JsonNode node, String field) {

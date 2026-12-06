@@ -13,19 +13,32 @@
       --blue-accent: #4f8fca; --blue-accent-dark: #3b78ad;
     }
     body { max-width: 980px; margin: .5rem auto; padding: 0 1rem; }
+    body.journal-view { box-sizing: border-box; width: 100%; max-width: 1400px; }
     .page-header { padding-right: 225px; }
     h1 { font-size: 1.35rem; margin: 0 0 .15rem; }
     .page-header p { margin: .2rem 0; }
     .preview-tabs { display: flex; gap: .3rem; margin: .5rem 0 0; }
     #orders-table button.sort, #journal-table button.sort { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
-    #orders-table th[aria-sort="ascending"] button::after, #journal-table th[aria-sort="ascending"] button::after { content: " ?"; }
-    #orders-table th[aria-sort="descending"] button::after, #journal-table th[aria-sort="descending"] button::after { content: " ?"; }
+    #orders-table th[aria-sort="ascending"] button::after, #journal-table th[aria-sort="ascending"] button::after {
+      content: ""; display: inline-block; margin-left: .35em;
+      border-left: .3em solid transparent; border-right: .3em solid transparent;
+      border-bottom: .4em solid currentColor; vertical-align: .1em;
+    }
+    #orders-table th[aria-sort="descending"] button::after, #journal-table th[aria-sort="descending"] button::after {
+      content: ""; display: inline-block; margin-left: .35em;
+      border-left: .3em solid transparent; border-right: .3em solid transparent;
+      border-top: .4em solid currentColor; vertical-align: .1em;
+    }
     #orders-panel .actions label { display: inline-flex; align-items: center; gap: .3rem; margin-right: .6rem; }
     .trade-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin: .5rem 0; }
     .trade-filters label { min-width: 8rem; }
     .trade-filters input, .trade-filters select { min-width: 0; }
+    .trade-filters .checkbox-filter { display: inline-flex; align-items: center; gap: .35rem; min-width: auto; }
+    .trade-filters .checkbox-filter input { width: auto; }
     .trade-filters #orders-symbol-filter, .trade-filters #journal-symbol-filter { width: 10rem; }
     .trade-filters button { min-height: 2.15rem; }
+    .top-controls { display: grid; grid-template-columns: minmax(230px, .8fr) minmax(0, 2fr); gap: .75rem; align-items: stretch; margin: .75rem 0; }
+    .top-controls .env-selector { margin: 0; }
     .main-tabs { display: flex; gap: .3rem; margin: .5rem 0; border-bottom: 2px solid var(--blue-border); }
     .main-tabs button { padding: .45rem 1rem; border: 1px solid var(--blue-border); border-bottom: 0; border-radius: 6px 6px 0 0; background: #fff; cursor: pointer; }
     .main-tabs button.active { background: var(--blue-accent); color: #fff; font-weight: 700; }
@@ -37,8 +50,99 @@
     dialog.data-dialog { width: min(1100px, 94vw); max-height: 85vh; padding: 1rem; }
     dialog.data-dialog::backdrop { background: rgba(0, 0, 0, .45); }
     .dialog-header { display: flex; justify-content: space-between; align-items: center; }
-    #journal-table tr.journal-order td { font-weight: 700; border-top: 2px solid #888; background: rgba(128, 128, 128, .12); }
-    #journal-table tr.journal-leg td { color: #555; }
+    #round-trip-dialog { width: min(1500px, 96vw); max-height: 92vh; padding: 1.25rem; border: 0; border-radius: 14px; box-shadow: 0 24px 70px rgba(20, 45, 70, .28); font-size: 1.05rem; }
+    #round-trip-dialog .dialog-header { gap: 1rem; }
+    #round-trip-dialog .dialog-header h2 { margin: 0; font-size: 1.35rem; }
+    #round-trip-subtitle { margin: .35rem 0 1rem; color: var(--blue-muted); }
+    #round-trip-pnl { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .65rem; margin-bottom: 1rem; }
+    .round-trip-metric { padding: .7rem .8rem; border: 1px solid var(--blue-border); border-radius: 9px; background: linear-gradient(145deg, #fff, var(--blue-soft)); }
+    .round-trip-metric span { display: block; color: var(--blue-muted); font-size: .86rem; font-weight: 600; }
+    .round-trip-metric strong { display: block; margin-top: .2rem; font-size: 1.08rem; line-height: 1.3; overflow-wrap: anywhere; }
+    .round-trip-metric.positive strong { color: #14733a; }
+    .round-trip-metric.negative strong { color: #b42332; }
+    .round-trip-metric.status-open { border-color: #93c5fd; background: #eff6ff; }
+    .round-trip-metric.status-open strong { color: #1d4ed8; }
+    .round-trip-metric.status-closed { border-color: #86efac; background: #f0fdf4; }
+    .round-trip-metric.status-closed strong { color: #166534; }
+    .round-trip-metric.status-cancelled { border-color: #cbd5e1; background: #f8fafc; }
+    .round-trip-metric.status-cancelled strong { color: #475569; }
+    .round-trip-metric.cash-in { border-color: #86efac; background: #f0fdf4; }
+    .round-trip-metric.cash-in strong { color: #166534; }
+    .round-trip-metric.cash-out { border-color: #fda4af; background: #fff1f2; }
+    .round-trip-metric.cash-out strong { color: #9f1239; }
+    #journal-account-costs { min-width: 0; margin: 0; padding: .75rem; border: 1px solid var(--blue-border); border-radius: 8px; background: var(--blue-soft); }
+    #journal-account-costs h3 { margin: 0; font-size: 1rem; }
+    #journal-account-costs > p { margin: .35rem 0; }
+    #journal-account-costs .dialog-header { gap: .5rem; }
+    #journal-account-costs .dialog-header > span { color: var(--blue-muted); font-size: .75rem; text-align: right; }
+    #journal-account-costs .trade-filters { gap: .45rem; }
+    #journal-account-costs .trade-filters label { flex: 1 1 8rem; min-width: 7rem; }
+    #journal-account-costs .trade-filters input { width: 100%; box-sizing: border-box; }
+    #journal-account-cost-metrics { margin-top: .5rem; }
+    #journal-account-cost-metrics .position-metric strong { font-size: 1.05rem; }
+    #journal-table tr.journal-pair > td { border-top: 2px solid var(--blue-border); border-bottom: 2px solid var(--blue-border); vertical-align: middle; }
+    #journal-table tr.journal-pair.pair-open > td { background: #eff6ff; }
+    #journal-table tr.journal-pair.pair-closed > td { background: #f0fdf4; }
+    #journal-table .pair-trade-line { display: flex; align-items: baseline; gap: .5rem; white-space: nowrap; }
+    #journal-table .pair-symbol { font-size: 1rem; font-weight: 800; line-height: 1.2; }
+    #journal-table .pair-spread { color: var(--blue-muted); line-height: 1.25; }
+    #journal-table .pair-quantity { display: inline-flex; gap: .35rem; font-variant-numeric: tabular-nums; }
+    #journal-table .pair-quantity span + span { color: var(--blue-muted); }
+    #journal-table .pair-close-date { display: flex; align-items: center; gap: .35rem; white-space: nowrap; }
+    #journal-table .pair-flow { display: inline-block; padding: .1rem .35rem; border-radius: 4px; font-size: 1rem; font-weight: 700; }
+    #journal-table .pair-flow.cash-out { color: #881337; background: #fecdd3; }
+    #journal-table .pair-flow.cash-in { color: #14532d; background: #bbf7d0; }
+    #journal-table .pair-flow.cash-even { color: #334155; background: #e2e8f0; }
+    #journal-table .pair-status { display: inline-block; padding: .18rem .5rem; border-radius: 999px; font-size: 1rem; font-weight: 800; letter-spacing: .03em; }
+    #journal-table .pair-status.status-open { color: #1d4ed8; background: #dbeafe; }
+    #journal-table .pair-status.status-closed { color: #166534; background: #dcfce7; }
+    #journal-table .pair-status.status-cancelled { color: #475569; background: #e2e8f0; }
+    #journal-table td.pair-pnl.positive { color: #166534; font-weight: 800; }
+    #journal-table td.pair-pnl.negative { color: #9f1239; font-weight: 800; }
+    #journal-table .closed-trade-link { min-height: auto; padding: .2rem .45rem; white-space: nowrap; }
+    #journal-table-wrap { overflow-x: auto; }
+    #journal-table { width: 100%; min-width: 1150px; table-layout: fixed; margin: .35rem 0; }
+    #journal-table > thead > tr > th, #journal-table > tbody > tr.journal-pair > td {
+      box-sizing: border-box; padding: .3rem .4rem; overflow-wrap: normal; white-space: nowrap; vertical-align: top;
+    }
+    #journal-table > thead > tr > th { font-size: 1rem; }
+    #journal-table > thead > tr > th:nth-child(1), #journal-table > tbody > tr.journal-pair > td:nth-child(1) { width: 9%; }
+    #journal-table > thead > tr > th:nth-child(2), #journal-table > tbody > tr.journal-pair > td:nth-child(2) { width: 14%; }
+    #journal-table > thead > tr > th:nth-child(3), #journal-table > tbody > tr.journal-pair > td:nth-child(3) { width: 31%; }
+    #journal-table > thead > tr > th:nth-child(4), #journal-table > tbody > tr.journal-pair > td:nth-child(4) { width: 14%; }
+    #journal-table > thead > tr > th:nth-child(5), #journal-table > tbody > tr.journal-pair > td:nth-child(5) { width: 14%; }
+    #journal-table > thead > tr > th:nth-child(6), #journal-table > tbody > tr.journal-pair > td:nth-child(6) { width: 9%; }
+    #journal-table > thead > tr > th:nth-child(7), #journal-table > tbody > tr.journal-pair > td:nth-child(7) { width: 9%; }
+    #journal-table button.sort { max-width: 100%; padding: 0; white-space: nowrap; font-size: inherit; line-height: inherit; }
+    #round-trip-trades { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 600px), 1fr)); gap: 1rem; }
+    #round-trip-trades > section { min-width: 0; padding: .9rem; border: 1px solid var(--blue-border); border-radius: 11px; background: #fff; box-shadow: 0 5px 16px rgba(35, 75, 110, .07); }
+    #round-trip-trades > section.order-kind-card-debit { border-left: 5px solid #e11d48; background: #fff8f8; }
+    #round-trip-trades > section.order-kind-card-credit { border-left: 5px solid #16a34a; background: #f7fff9; }
+    #round-trip-trades > section.round-trip-outcome-card { border-left: 5px solid #d97706; background: #fffbeb; }
+    #round-trip-trades > section.round-trip-outcome-card h3 { margin: 0; color: #92400e; }
+    #round-trip-trades > section.round-trip-outcome-card p { margin: .4rem 0 0; }
+    .round-trip-card-header { display: flex; justify-content: space-between; align-items: start; gap: .6rem; }
+    #round-trip-trades h3 { margin: 0 0 .25rem; font-size: 1.1rem; }
+    .round-trip-spread { color: var(--blue-muted); font-size: .9rem; text-transform: capitalize; }
+    .round-trip-spread.cash-out { color: #881337; background: #fecdd3; display: inline-block; padding: .25rem .5rem; border-radius: 5px; font-size: .9rem; font-weight: 800; }
+    .round-trip-spread.cash-in { color: #14532d; background: #bbf7d0; display: inline-block; padding: .25rem .5rem; border-radius: 5px; font-size: .9rem; font-weight: 800; }
+    .round-trip-spread.cash-even { color: #334155; background: #e2e8f0; display: inline-block; padding: .25rem .5rem; border-radius: 5px; font-size: .9rem; font-weight: 800; }
+    .round-trip-flow-key { display: flex; flex-wrap: wrap; gap: .5rem; margin: -.35rem 0 1rem; color: var(--blue-muted); font-size: .9rem; }
+    .round-trip-flow-key span { padding: .18rem .45rem; border-radius: 5px; font-weight: 800; }
+    .round-trip-flow-key .cash-out { color: #881337; background: #fecdd3; }
+    .round-trip-flow-key .cash-in { color: #14532d; background: #bbf7d0; }
+    .round-trip-status { flex: 0 0 auto; padding: .2rem .5rem; border-radius: 999px; background: var(--blue-pastel); color: var(--blue-accent-dark); font-size: .85rem; font-weight: 700; }
+    .round-trip-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; margin: .8rem 0; }
+    .round-trip-details div { min-width: 0; padding: .45rem .55rem; border-radius: 6px; background: var(--blue-soft); }
+    .round-trip-details dt { color: var(--blue-muted); font-size: .9rem; }
+    .round-trip-details dd { margin: .1rem 0 0; overflow-wrap: anywhere; font-weight: 600; }
+    .round-trip-details dd.positive { color: #166534; }
+    .round-trip-details dd.negative { color: #9f1239; }
+    .round-trip-leg-table-wrap { overflow-x: auto; }
+    #round-trip-trades .greek-table { margin: .5rem 0 0; font-size: 1rem; line-height: 1.45; }
+    #round-trip-trades .greek-table th, #round-trip-trades .greek-table td { padding: .55rem .65rem; }
+    #round-trip-trades .greek-table th { background: var(--blue-soft); font-size: 1rem; }
+    #round-trip-trades .round-trip-outcome { white-space: normal; }
     .preview-tabs button { padding: .3rem .8rem; border: 1px solid var(--blue-border); border-bottom: 0; border-radius: 6px 6px 0 0; background: #fff; cursor: pointer; }
     .preview-tabs button.active { background: var(--blue-soft); font-weight: 700; }
     fieldset, .review { background: var(--blue-surface); border: 1px solid var(--blue-border); border-radius: 8px; padding: .75rem; margin: .7rem 0; }
@@ -166,25 +270,47 @@
       .position-metrics { grid-template-columns: 1fr; }
       .page-header { padding: 4.25rem 0 0; }
     }
+    @media (max-width: 850px) {
+      .top-controls { grid-template-columns: 1fr; }
+    }
     .live-banner { background: #b00020; color: #fff; font-weight: 700; text-align: center; padding: .5rem; letter-spacing: .05em; }
   </style>
 </head>
 <body>
-  <div id="live-banner" class="live-banner" hidden>LIVE TRADING � orders are sent to your real Tradier brokerage account</div>
+  <div id="live-banner" class="live-banner" hidden>LIVE TRADING — orders are sent to your real Tradier brokerage account</div>
   <header class="page-header">
     <div>
       <h1>Options Trading</h1>
     </div>
   </header>
-  <fieldset class="env-selector">
-    <legend>Execution Environment</legend>
-    <label>Broker
-      <select id="environment">
-        <option value="SANDBOX">Tradier sandbox (paper trading)</option>
-        <option value="LIVE">Tradier LIVE (real money)</option>
-      </select>
-    </label>
-  </fieldset>
+  <div class="top-controls">
+    <fieldset class="env-selector">
+      <legend>Execution Environment</legend>
+      <label>Broker
+        <select id="environment">
+          <option value="SANDBOX">Tradier sandbox (paper trading)</option>
+          <option value="LIVE">Tradier LIVE (real money)</option>
+        </select>
+      </label>
+    </fieldset>
+    <section id="journal-account-costs" aria-labelledby="journal-account-costs-title">
+      <div class="dialog-header">
+        <h3 id="journal-account-costs-title">Tradier account costs</h3>
+        <span>Fetched from the selected account; not saved in MySQL.</span>
+      </div>
+      <div class="trade-filters" aria-label="Account cost date range">
+        <label for="journal-costs-start">Costs from
+          <input id="journal-costs-start" type="date">
+        </label>
+        <label for="journal-costs-end">Through
+          <input id="journal-costs-end" type="date">
+        </label>
+        <button type="button" id="journal-costs-load">Load account costs</button>
+      </div>
+      <p id="journal-costs-status" role="status">No date range loads all history available from Tradier (up to 10,000 events).</p>
+      <div id="journal-account-cost-metrics" class="position-metrics" aria-label="Tradier account costs"></div>
+    </section>
+  </div>
 
   <nav class="main-tabs" role="tablist">
     <button type="button" role="tab" class="active" data-tab="entry">Order Entry</button>
@@ -208,33 +334,46 @@
       <label for="journal-date-to">To
         <input id="journal-date-to" type="date">
       </label>
+      <label class="checkbox-filter">
+        <input id="journal-show-cancelled" type="checkbox">
+        Show cancelled orders
+      </label>
       <button type="button" id="journal-filter-clear">Clear filters</button>
     </div>
     <div class="actions">
-      <button type="button" id="journal-refresh">Sync from Tradier</button>
+      <button type="button" id="journal-refresh">Check for updates</button>
     </div>
     <p id="journal-status" role="status"></p>
-    <table class="greek-table" id="journal-table">
-      <thead>
-        <tr>
-          <th><button type="button" class="sort" data-sort="orderCreatedAt">Created</button></th>
-          <th><button type="button" class="sort" data-sort="tradierOrderId">Order ID</button></th>
-          <th><button type="button" class="sort" data-sort="symbol">Symbol</button></th>
-          <th><button type="button" class="sort" data-sort="spreadType">Spread</button></th>
-          <th><button type="button" class="sort" data-sort="orderStatus">Status</button></th>
-          <th><button type="button" class="sort" data-sort="tradierPartner">Source</button></th>
-          <th>Leg</th>
-          <th>Side</th>
-          <th>Type</th>
-          <th>Expiration</th>
-          <th>Strike</th>
-          <th>Qty</th>
-          <th>Avg Fill</th>
-        </tr>
-      </thead>
-      <tbody></tbody>
-    </table>
+    <div id="journal-stats" class="position-metrics" aria-label="Stats for filtered journal entries"></div>
+    <div id="journal-table-wrap">
+      <table class="greek-table" id="journal-table">
+        <thead>
+          <tr>
+            <th><button type="button" class="sort" data-sort="orderCreatedAt">Open date</button></th>
+            <th>Close date</th>
+            <th><button type="button" class="sort" data-sort="symbol">Trade</button></th>
+            <th>Open cost</th>
+            <th>Close cost</th>
+            <th title="Gross realized P/L before account costs"><button type="button" class="sort" data-sort="roundTripPnl">Gross P/L</button></th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
   </section>
+
+  <dialog class="data-dialog" id="round-trip-dialog" aria-labelledby="round-trip-title">
+    <div class="dialog-header"><h2 id="round-trip-title">Round Trip</h2>
+      <button type="button" class="dialog-close" aria-label="Close">Close</button></div>
+    <p id="round-trip-subtitle">Opening trade and closing activity</p>
+    <p class="round-trip-flow-key" aria-label="Cash flow color key">
+      <span class="cash-out">DEBIT = CASH PAID</span>
+      <span class="cash-in">CREDIT = CASH RECEIVED</span>
+    </p>
+    <div id="round-trip-pnl" aria-label="Trade pair summary"></div>
+    <div id="round-trip-trades"></div>
+  </dialog>
 
   <dialog class="data-dialog" id="close-dialog" aria-labelledby="close-title">
     <div class="dialog-header"><h2 id="close-title">Close Position</h2>
@@ -253,14 +392,14 @@
     <div class="position-price-control">
       <div class="position-price-heading">
         <strong>Closing Price</strong>
-        <output id="close-price-selected" for="close-price-slider">�</output>
+        <output id="close-price-selected" for="close-price-slider">—</output>
       </div>
       <input id="close-price-slider" type="range" min="0" max="0" step="0.01" disabled
         aria-label="Select a closing limit price between bid and ask">
       <div class="position-price-labels">
-        <span id="close-price-bid">Bid: �</span>
-        <span id="close-price-mid">Mid: �</span>
-        <span id="close-price-ask">Ask: �</span>
+        <span id="close-price-bid">Bid: —</span>
+        <span id="close-price-mid">Mid: —</span>
+        <span id="close-price-ask">Ask: —</span>
       </div>
       <span id="close-price-help" class="muted">The price slider enables after quotes load.</span>
     </div>
@@ -344,7 +483,7 @@
     </section>
     <table class="greek-table" id="positions-table">
       <thead>
-        <tr><th>Order</th><th>Created</th><th>Symbol</th><th>Spread</th><th>Source</th><th>DTE</th><th>DIT</th><th>Type</th><th>Expiration</th><th>Strike</th><th>Qty</th><th>Cost Basis</th><th></th></tr>
+        <tr><th>Order</th><th>Created</th><th>Symbol</th><th>Spread</th><th>Source</th><th>DTE</th><th>DIT</th><th>Type</th><th>Expiration</th><th>Strike</th><th>Qty</th><th>Cost Basis</th><th>Unrealized P/L</th><th></th></tr>
       </thead>
       <tbody></tbody>
     </table>
@@ -445,17 +584,17 @@
         <input id="position-price-slider" type="range" min="0" max="0" step="0.01" disabled
           aria-label="Select a position limit price between bid and ask">
         <div class="position-price-labels">
-          <span id="position-price-bid">Bid: �</span>
-          <span id="position-price-mid">Mid: �</span>
-          <span id="position-price-ask">Ask: �</span>
+          <span id="position-price-bid">Bid: —</span>
+          <span id="position-price-mid">Mid: —</span>
+          <span id="position-price-ask">Ask: —</span>
         </div>
         <span id="position-price-help" class="muted">The price slider enables after position quotes load.</span>
       </div>
       <section id="quote-results" class="quote-results" hidden aria-live="polite">
         <div class="position-metrics" aria-label="Estimated expiration probabilities">
-          <div class="position-metric"><span>Prob Profit</span><strong id="position-profit">�</strong></div>
-          <div class="position-metric"><span>Prob Max Loss</span><strong id="position-max-loss">�</strong></div>
-          <div class="position-metric"><span>Prob Max Gain:</span><strong id="position-max-gain">�</strong></div>
+          <div class="position-metric"><span>Prob Profit</span><strong id="position-profit">—</strong></div>
+          <div class="position-metric"><span>Prob Max Loss</span><strong id="position-max-loss">—</strong></div>
+          <div class="position-metric"><span>Prob Max Gain:</span><strong id="position-max-gain">—</strong></div>
         </div>
         <p id="position-metrics-note" class="muted"></p>
       </section>
@@ -495,7 +634,7 @@
       environmentSelect.value = env.environment;
       environmentSelect.querySelector('option[value="LIVE"]').disabled = !env.liveAvailable;
       document.querySelector("#live-banner").hidden = !env.live;
-      document.title = (env.live ? "LIVE � " : "") + document.title.replace(/^LIVE � /, "");
+      document.title = (env.live ? "LIVE — " : "") + document.title.replace(/^LIVE — /, "");
       document.querySelector("#review-heading").textContent = env.live ? "Review Live Preview" : "Review Sandbox Preview";
       document.querySelector("#review-note").textContent = env.live
         ? "Confirm the legs, quantities, limit price, and broker preview below before submitting. This sends a REAL order to your live Tradier account."
@@ -572,6 +711,7 @@
       document.querySelector(`#${prefix}-spread-filter`).value = "";
       document.querySelector(`#${prefix}-date-from`).value = "";
       document.querySelector(`#${prefix}-date-to`).value = "";
+      if (prefix === "journal") journalShowCancelled.checked = false;
     }
 
     function renderOrders() {
@@ -631,7 +771,7 @@
           const expiration = new Date(`${leg.expiration}T00:00:00`).toLocaleDateString(undefined,
             { year: "numeric", month: "short", day: "numeric" });
           const item = document.createElement("li");
-          item.textContent = `${action} ${qty} � ${order.symbol} `
+          item.textContent = `${action} ${qty} × ${order.symbol} `
             + `${expiration} $${Number(leg.strike)} ${kind}${qty === 1 ? "" : "s"}`;
           list.append(item);
         });
@@ -652,7 +792,7 @@
     }
 
     async function loadOrders() {
-      ordersStatus.textContent = "Loading orders�";
+      ordersStatus.textContent = "Loading orders…";
       try {
         const response = await fetch("api/trades/orders/open");
         const data = await response.json();
@@ -671,8 +811,46 @@
     let loadedPositions = [];
     let selectedPositionKey = null;
     let positionPlRequest = 0;
+    let positionPnlRequest = 0;
 
     const positionKey = group => group.orderId ?? `unmatched:${group.symbol}`;
+
+    function formatPnl(value) {
+      if (!Number.isFinite(value)) return "—";
+      const sign = value >= 0 ? "+" : "-";
+      return `${sign}$${Math.abs(value).toFixed(2)}`;
+    }
+
+    async function unrealizedPnl(group) {
+      if (group.spreadType === "EQUITY") {
+        const leg = group.legs[0];
+        const response = await fetch(`api/trades/underlying-quote?${new URLSearchParams({ symbol: group.symbol })}`);
+        const quote = await response.json();
+        if (!response.ok) throw new Error(quote.detail || `Request failed (${response.status}).`);
+        const mark = Number(quote.last) > 0 ? Number(quote.last)
+          : (Number(quote.bid) + Number(quote.ask)) / 2;
+        const quantity = Number(leg.quantity);
+        const costBasis = Math.abs(Number(leg.costBasis));
+        return quantity >= 0
+          ? mark * quantity - costBasis
+          : costBasis - mark * Math.abs(quantity);
+      }
+
+      const marks = await positionMarks(group);
+      if (!marks) throw new Error("Option quotes unavailable");
+      return group.legs.reduce((total, leg, index) => {
+        const markQuote = marks[index];
+        if (!markQuote || !Number.isFinite(Number(markQuote.bid)) || !Number.isFinite(Number(markQuote.ask))) {
+          throw new Error("Incomplete option quotes");
+        }
+        const mark = (Number(markQuote.bid) + Number(markQuote.ask)) / 2;
+        const quantity = Number(leg.quantity);
+        const costBasis = Math.abs(Number(leg.costBasis));
+        return total + (quantity >= 0
+          ? mark * quantity * 100 - costBasis
+          : costBasis - mark * Math.abs(quantity) * 100);
+      }, 0);
+    }
 
     async function positionMarks(group) {
       const legs = group.legs.map(leg => ({
@@ -695,8 +873,8 @@
       positionPlPanel.hidden = false;
       positionPlChart.replaceChildren();
       document.querySelector("#position-pl-title").textContent =
-        `${group.symbol} ${group.spreadType.replaceAll("_", " ")}${group.orderId ? ` � order ${group.orderId}` : ""}`;
-      positionPlStatus.textContent = "Loading quotes�";
+        `${group.symbol} ${group.spreadType.replaceAll("_", " ")}${group.orderId ? ` — order ${group.orderId}` : ""}`;
+      positionPlStatus.textContent = "Loading quotes…";
       try {
         const [spot, marks] = await Promise.all([fetchUnderlyingPrice(group.symbol), positionMarks(group)]);
         if (requestId !== positionPlRequest) return;
@@ -733,7 +911,7 @@
     }
 
     async function loadPositions() {
-      positionsStatus.textContent = "Loading positions�";
+      positionsStatus.textContent = "Loading positions…";
       try {
         const response = await fetch("api/trades/positions");
         const groups = await response.json();
@@ -756,6 +934,7 @@
           const header = document.createElement("tr");
           const isEquity = group.spreadType === "EQUITY";
           header.className = isEquity ? "position-group equity-position" : "position-group";
+          header.dataset.positionKey = positionKey(group);
           header.classList.toggle("selected", positionKey(group) === selectedPositionKey);
           if (!isEquity) {
             header.addEventListener("click", event => {
@@ -775,13 +954,13 @@
           const dit = group.createdAt ? Math.max(0, todayNumber - dayNumber(group.createdAt)) : "";
           [group.orderId ?? "Unmatched", group.createdAt ?? "", group.symbol,
             group.spreadType.replaceAll("_", " "), group.tradierPartner ?? "", dte, dit,
-            "", "", "", "", ""].forEach(value => cell(header, value));
+            "", "", "", "", "", "Loading…"].forEach(value => cell(header, value));
           const closable = !isEquity && group.legs.length <= 4 && group.legs.every(leg => leg.expiration >= today
             && Number.isInteger(Number(leg.quantity)));
           const actions = document.createElement("td");
           if (closable) {
             const closeButton = Object.assign(document.createElement("button"),
-              { type: "button", textContent: "Close�" });
+              { type: "button", textContent: "Close…" });
             // Reuse the close dialog by shaping the position like a filled journal order.
             closeButton.addEventListener("click", () => openCloseDialog({
               symbol: group.symbol,
@@ -803,11 +982,32 @@
             const tr = document.createElement("tr");
             ["", "", "", "", "", "", "", leg.optionType, leg.expiration ?? "",
               leg.strike == null ? "" : Number(leg.strike).toFixed(2), leg.quantity,
-              Number(leg.costBasis).toFixed(2), ""].forEach(value => cell(tr, value));
+              Number(leg.costBasis).toFixed(2), "", ""].forEach(value => cell(tr, value));
             rows.push(tr);
           });
         });
         document.querySelector("#positions-table tbody").replaceChildren(...rows);
+        const pnlRequest = ++positionPnlRequest;
+        filtered.forEach(async group => {
+          try {
+            const pnl = await unrealizedPnl(group);
+            if (pnlRequest !== positionPnlRequest) return;
+            const header = [...document.querySelectorAll("#positions-table tr.position-group")]
+              .find(row => row.dataset.positionKey === positionKey(group));
+            if (!header) return;
+            const pnlCell = header.cells[12];
+            pnlCell.textContent = formatPnl(pnl);
+            pnlCell.style.color = pnl > 0 ? "#087830" : pnl < 0 ? "#b00020" : "";
+            pnlCell.style.fontVariantNumeric = "tabular-nums";
+          } catch (error) {
+            if (pnlRequest !== positionPnlRequest) return;
+            const header = [...document.querySelectorAll("#positions-table tr.position-group")]
+              .find(row => row.dataset.positionKey === positionKey(group));
+            if (!header) return;
+            header.cells[12].textContent = "Unavailable";
+            header.cells[12].title = error.message;
+          }
+        });
         positionsStatus.textContent = filtered.length === groups.length
           ? `${groups.length} position group${groups.length === 1 ? "" : "s"}.`
           : `${filtered.length} of ${groups.length} position groups match filters.`;
@@ -830,8 +1030,9 @@
       renderPositions();
     });
 
-    const tabLoaders = { orders: loadOrders, positions: loadPositions, journal: () => loadJournal(false) };
+    const tabLoaders = { orders: loadOrders, positions: loadPositions, journal: loadJournal };
     function showTab(name) {
+      document.body.classList.toggle("journal-view", name === "journal");
       document.querySelectorAll(".main-tabs button").forEach(button =>
         button.classList.toggle("active", button.dataset.tab === name));
       document.querySelectorAll(".tab-panel").forEach(panel => { panel.hidden = panel.id !== `tab-${name}`; });
@@ -841,9 +1042,8 @@
     document.querySelectorAll(".main-tabs button").forEach(button =>
       button.addEventListener("click", () => showTab(button.dataset.tab)));
     const savedTab = sessionStorage.getItem("activeTab");
-    if (savedTab && savedTab !== "entry" && document.querySelector(`.main-tabs button[data-tab="${savedTab}"]`)) {
-      showTab(savedTab);
-    }
+    const restoreSavedTab = savedTab && savedTab !== "entry"
+      && document.querySelector(`.main-tabs button[data-tab="${savedTab}"]`);
     document.querySelectorAll("#orders-table button.sort").forEach(button =>
       button.addEventListener("click", () => {
         const key = button.dataset.sort;
@@ -852,74 +1052,542 @@
       }));
 
     const journalStatus = document.querySelector("#journal-status");
+    const journalStats = document.querySelector("#journal-stats");
+    const roundTripDialog = document.querySelector("#round-trip-dialog");
+    const roundTripDialogContent = document.querySelector("#round-trip-trades");
     let journalRows = [];
     let journalSort = { key: "orderCreatedAt", direction: -1 };
+    let journalUpdateCheckPromise = null;
+    let journalAutoCheckStarted = false;
+    let journalCostsAutoLoadStarted = false;
+    const journalShowCancelled = document.querySelector("#journal-show-cancelled");
+    const isCancelledStatus = status => ["CANCELLED", "CANCELED"].includes(String(status ?? "").toUpperCase());
 
     function renderJournal() {
       const { key, direction } = journalSort;
       const orders = new Map();
       populateSpreadFilter("#journal-spread-filter", journalRows, row => row.spreadType);
-      const filteredRows = journalRows.filter(row =>
-        matchesTradeFilters(row, "journal", "orderCreatedAt"));
-      filteredRows.forEach(row => {
+      journalRows.forEach(row => {
         if (!orders.has(row.tradierOrderId)) orders.set(row.tradierOrderId, { ...row, legs: [] });
         orders.get(row.tradierOrderId).legs.push(row);
       });
-      const sorted = [...orders.values()].sort((left, right) => {
+      const allOrders = [...orders.values()];
+      const allOrdersById = new Map(allOrders.map(order => [order.tradierOrderId, order]));
+      const isOpeningOrder = order => order.legs.some(leg => ["BTO", "STO"].includes(leg.side));
+      const isClosingOrder = order => order.legs.length > 0
+        && order.legs.every(leg => ["BTC", "STC"].includes(leg.side));
+      const pairs = allOrders.filter(isOpeningOrder).map(openingOrder => {
+        const closingOrders = [...new Set(openingOrder.linkedOrderIds ?? [])]
+          .map(orderId => allOrdersById.get(orderId))
+          .filter(order => order && isClosingOrder(order));
+        const hasOutcome = openingOrder.legs.some(leg => leg.expirationOutcome);
+        const fullyResolvedByOutcome = openingOrder.legs.length > 0
+          && openingOrder.legs.every(leg => leg.expirationOutcome);
+        const hasOpenQuantity = openingOrder.hasOpenQuantity
+          || (!closingOrders.length && !fullyResolvedByOutcome);
+        const pairStatus = isCancelledStatus(openingOrder.orderStatus)
+          ? "CANCELLED"
+          : hasOpenQuantity && !fullyResolvedByOutcome ? "OPEN"
+            : closingOrders.length || hasOutcome ? "CLOSED" : "OPEN";
+        return { ...openingOrder, closingOrders, hasOutcome, pairStatus };
+      });
+      const visiblePairs = pairs.filter(pair =>
+        (journalShowCancelled.checked || pair.pairStatus !== "CANCELLED")
+        && matchesTradeFilters(pair, "journal", "orderCreatedAt"));
+      const sorted = visiblePairs.sort((left, right) => {
         const a = left[key] ?? "";
         const b = right[key] ?? "";
         const result = typeof a === "number" && typeof b === "number"
           ? a - b : String(a).localeCompare(String(b));
-        return result * direction || String(left.tradierOrderId).localeCompare(String(right.tradierOrderId)) * direction;
+        return result * direction
+          || String(left.tradierOrderId).localeCompare(String(right.tradierOrderId));
       });
       document.querySelectorAll("#journal-table th").forEach(th => {
         const sortKey = th.querySelector("button.sort")?.dataset.sort;
         if (sortKey === key) th.setAttribute("aria-sort", direction > 0 ? "ascending" : "descending");
         else th.removeAttribute("aria-sort");
       });
-      const number = (value, digits) => value == null ? "" : Number(value).toFixed(digits);
-      const cells = (tr, values) => values.forEach(value =>
-        tr.append(Object.assign(document.createElement("td"), { textContent: value })));
       const rows = [];
-      sorted.forEach(order => {
-        const header = document.createElement("tr");
-        header.className = "journal-order";
-        cells(header, [order.orderCreatedAt ?? "", order.tradierOrderId, order.symbol,
-          order.spreadType.replaceAll("_", " "), order.orderStatus ?? "", order.tradierPartner ?? "",
-          `${order.legs.length} leg${order.legs.length === 1 ? "" : "s"}`, "", "", "", "", "", ""]);
-        rows.push(header);
-        order.legs.sort((a, b) => a.legIndex - b.legIndex).forEach(leg => {
-          const tr = document.createElement("tr");
-          tr.className = "journal-leg";
-          cells(tr, ["", "", "", "", "", "", leg.legIndex + 1, (leg.side ?? "") === "" ? "" : actionLabel(leg.side),
-            leg.optionType ?? "", leg.expiration ?? "", number(leg.strike, 2), number(leg.legQuantity, 0),
-            number(leg.legAvgFillPrice, 2)]);
-          rows.push(tr);
+      sorted.forEach(pair => {
+        const row = document.createElement("tr");
+        row.className = `journal-pair pair-${pair.pairStatus.toLowerCase()}`;
+        row.dataset.orderId = pair.tradierOrderId;
+
+        row.append(Object.assign(document.createElement("td"), {
+          textContent: dateOnly(pair.orderCreatedAt) || "—"
+        }));
+
+        const closeDateCell = document.createElement("td");
+        closeDateCell.className = "pair-close-date";
+        if (pair.closingOrders.length) {
+          const closeDates = pair.closingOrders.map(order => order.orderCreatedAt).filter(Boolean).sort();
+          closeDateCell.append(Object.assign(document.createElement("span"), {
+            textContent: dateOnly(closeDates[closeDates.length - 1]) || "—"
+          }));
+          if (pair.pairStatus === "OPEN") {
+            closeDateCell.append(Object.assign(document.createElement("span"), {
+              className: "pair-status status-open", textContent: "OPEN"
+            }));
+          } else if (pair.pairStatus === "CANCELLED") {
+            closeDateCell.append(Object.assign(document.createElement("span"), {
+              className: "pair-status status-cancelled", textContent: "CANCELLED"
+            }));
+          } else {
+            closeDateCell.append(Object.assign(document.createElement("span"), {
+              className: "pair-status status-closed", textContent: "CLOSED"
+            }));
+          }
+        } else if (pair.hasOutcome) {
+          const expirations = [...new Set(pair.legs.map(leg => leg.expiration).filter(Boolean))].sort();
+          closeDateCell.append(Object.assign(document.createElement("span"), {
+            textContent: dateOnly(expirations[expirations.length - 1]) || "—"
+          }));
+          closeDateCell.title = "Closed by expiration or assignment";
+          closeDateCell.append(Object.assign(document.createElement("span"), {
+            className: "pair-status status-closed", textContent: "EXPIRED"
+          }));
+        } else if (pair.pairStatus === "CANCELLED") {
+          closeDateCell.append(Object.assign(document.createElement("span"), {
+            className: "pair-status status-cancelled", textContent: "CANCELLED"
+          }));
+        } else {
+          closeDateCell.append(Object.assign(document.createElement("span"), {
+            className: "pair-status status-open", textContent: "OPEN"
+          }));
+        }
+        row.append(closeDateCell);
+
+        const totalQuantity = pair.orderExecQuantity || (pair.orderStatus === "FILLED"
+          ? pair.orderQuantity : pair.legs.map(leg => leg.legExecQuantity).find(value => Number(value) > 0));
+        const openQuantity = Number(pair.openQuantity) || Number(totalQuantity) || 0;
+        const quantities = pair.pairStatus === "OPEN" && openQuantity > 0
+          ? totalQuantity != null && Number(totalQuantity) > openQuantity
+            ? [`${Number(totalQuantity).toLocaleString()} filled`, `${openQuantity.toLocaleString()} open`]
+            : totalQuantity != null ? [`${Number(totalQuantity).toLocaleString()} filled`]
+              : [`${openQuantity.toLocaleString()} open`]
+          : totalQuantity == null ? ["—"] : [`${Number(totalQuantity).toLocaleString()} filled`];
+        const trade = document.createElement("td");
+        const tradeLine = document.createElement("div");
+        tradeLine.className = "pair-trade-line";
+        tradeLine.append(
+          Object.assign(document.createElement("strong"), {
+            className: "pair-symbol", textContent: pair.symbol ?? "—"
+          }),
+          Object.assign(document.createElement("span"), {
+            className: "pair-spread", textContent: (pair.spreadType ?? "Unknown spread").replaceAll("_", " ")
+          }));
+        const quantityCell = document.createElement("span");
+        quantityCell.className = "pair-quantity";
+        quantities.forEach(quantity => {
+          quantityCell.append(Object.assign(document.createElement("span"), { textContent: quantity }));
         });
+        tradeLine.append(quantityCell);
+        trade.append(tradeLine);
+        row.append(trade);
+
+        appendPairCashFlow(row, cashFlowForOrders([pair]));
+        appendPairCashFlow(row, pair.closingOrders.length
+          ? cashFlowForOrders(pair.closingOrders)
+          : pair.hasOutcome ? { text: "EXPIRED", kind: "cash-even" }
+            : { text: "—", kind: "cash-even" });
+        const pnlCell = document.createElement("td");
+        pnlCell.className = "pair-pnl";
+        pnlCell.textContent = pair.roundTripPnl == null ? "—" : formatMoney(pair.roundTripPnl);
+        if (pair.roundTripPnl != null) {
+          const pnl = Number(pair.roundTripPnl);
+          if (pnl > 0) pnlCell.classList.add("positive");
+          else if (pnl < 0) pnlCell.classList.add("negative");
+        } else {
+          pnlCell.title = pair.hasOutcome
+            ? "Closed by expiration or assignment; no closing fill P/L is available."
+            : "No realized P/L has been recorded.";
+        }
+        row.append(pnlCell);
+
+        const details = document.createElement("td");
+        const button = Object.assign(document.createElement("button"), {
+          type: "button", className: "secondary closed-trade-link", textContent: "Details"
+        });
+        button.setAttribute("aria-label", `View ${pair.symbol} ${pair.spreadType.replaceAll("_", " ")} details`);
+        button.addEventListener("click", () => showRoundTripDialog(pair));
+        details.append(button);
+        row.append(details);
+        rows.push(row);
       });
       document.querySelector("#journal-table tbody").replaceChildren(...rows);
-      const legCount = filteredRows.length;
-      const countText = filteredRows.length === journalRows.length
-        ? `${journalRows.length} leg${journalRows.length === 1 ? "" : "s"}`
-        : `${legCount} of ${journalRows.length} legs match filters`;
-      journalStatus.textContent = `${sorted.length} order${sorted.length === 1 ? "" : "s"}, ${countText}.`;
+      renderJournalStats(sorted);
+      const openCount = sorted.filter(pair => pair.pairStatus === "OPEN").length;
+      const closedCount = sorted.filter(pair => pair.pairStatus === "CLOSED").length;
+      const hiddenCount = pairs.length - visiblePairs.length;
+      journalStatus.textContent = `${sorted.length} trade pair${sorted.length === 1 ? "" : "s"} · `
+        + `${openCount} open · ${closedCount} closed`
+        + `${hiddenCount ? ` · ${hiddenCount} hidden by filters` : ""}.`;
     }
 
-    async function loadJournal(sync) {
-      journalStatus.textContent = sync ? "Syncing from Tradier�" : "Loading journal�";
-      try {
-        if (sync) {
-          const imported = await fetch("api/trades/journal/import", { method: "POST" });
-          if (!imported.ok) throw new Error((await imported.json()).detail || `Sync failed (${imported.status}).`);
+    function appendPairCashFlow(row, cashFlow) {
+      const badge = Object.assign(document.createElement("span"), {
+        className: `pair-flow ${cashFlow.kind}`,
+        textContent: cashFlow.text
+      });
+      const cell = document.createElement("td");
+      cell.append(badge);
+      row.append(cell);
+    }
+
+    function dateOnly(value) {
+      return value ? String(value).slice(0, 10) : "";
+    }
+
+    function cashFlowForOrders(orders) {
+      if (!orders.length) return { text: "—", kind: "cash-even" };
+      const amounts = orders.map(order => {
+        const averagePrice = Number(order.orderAvgFillPrice);
+        const quantity = Number(order.orderExecQuantity || order.orderQuantity);
+        const kind = String(order.orderKind ?? "").toUpperCase();
+        if (kind === "EVEN" && Number.isFinite(quantity) && quantity > 0) return 0;
+        if (Number.isFinite(averagePrice) && averagePrice > 0 && Number.isFinite(quantity) && quantity > 0
+            && ["CREDIT", "DEBIT"].includes(kind)) {
+          const amount = averagePrice * quantity * 100;
+          return kind === "CREDIT" ? amount : -amount;
         }
-        const response = await fetch("api/trades/journal");
+        if (!order.legs.length) return null;
+        let total = 0;
+        for (const leg of order.legs) {
+          const price = Number(leg.legAvgFillPrice);
+          const filled = Number(leg.legExecQuantity || leg.legQuantity);
+          if (!Number.isFinite(price) || !Number.isFinite(filled) || filled <= 0) return null;
+          const side = String(leg.side ?? "").toUpperCase();
+          total += price * filled * 100 * (["BTO", "BTC"].includes(side) ? -1 : 1);
+        }
+        return total;
+      });
+      if (amounts.some(amount => amount == null)) {
+        const debits = orders.filter(order => String(order.orderKind ?? "").toUpperCase() === "DEBIT").length;
+        const credits = orders.filter(order => String(order.orderKind ?? "").toUpperCase() === "CREDIT").length;
+        if (orders.length === 1 && debits === 1) {
+          return { text: "DEBIT · N/A", kind: "cash-out" };
+        }
+        if (orders.length === 1 && credits === 1) {
+          return { text: "CREDIT · N/A", kind: "cash-in" };
+        }
+        const directions = [debits ? `${debits} debit${debits === 1 ? "" : "s"}` : "",
+          credits ? `${credits} credit${credits === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
+        return { text: `${directions ? `${directions} · ` : ""}N/A`, kind: "cash-even" };
+      }
+      const total = amounts.reduce((sum, amount) => sum + amount, 0);
+      const kind = total > 0 ? "cash-in" : total < 0 ? "cash-out" : "cash-even";
+      const direction = total > 0 ? "CREDIT"
+        : total < 0 ? "DEBIT" : "EVEN";
+      return { text: `${direction} ${formatMoney(Math.abs(total))}`, kind };
+    }
+
+    function formatMoney(value) {
+      return Number(value).toLocaleString("en-US", { style: "currency", currency: "USD" });
+    }
+
+    async function loadJournalAccountCosts() {
+      const status = document.querySelector("#journal-costs-status");
+      const metrics = document.querySelector("#journal-account-cost-metrics");
+      const start = document.querySelector("#journal-costs-start").value;
+      const end = document.querySelector("#journal-costs-end").value;
+      const button = document.querySelector("#journal-costs-load");
+      if (start && end && start > end) {
+        status.textContent = "The start date must be on or before the end date.";
+        metrics.replaceChildren();
+        return;
+      }
+
+      button.disabled = true;
+      status.textContent = "Loading account costs from Tradier…";
+      metrics.replaceChildren();
+      try {
+        const query = new URLSearchParams();
+        if (start) query.set("startDate", start);
+        if (end) query.set("endDate", end);
+        const response = await fetch(`api/trades/journal/costs?${query}`);
         const data = await response.json();
         if (!response.ok) throw new Error(data.detail || `Request failed (${response.status}).`);
-        journalRows = data;
+
+        const metricValue = (label, amount, coverage) => {
+          const metric = document.createElement("div");
+          metric.className = "position-metric";
+          const name = document.createElement("span");
+          name.textContent = label;
+          const value = document.createElement("strong");
+          value.textContent = amount;
+          const note = document.createElement("span");
+          note.className = "muted";
+          note.textContent = coverage;
+          metric.append(name, value, note);
+          return metric;
+        };
+        const historyEvents = Number(data.historyEvents) || 0;
+        const withCommissions = Number(data.eventsWithCommissions) || 0;
+        const withFees = Number(data.eventsWithFees) || 0;
+        const withCosts = Number(data.eventsWithReportedCosts) || 0;
+        metrics.replaceChildren(
+          metricValue("Commissions",
+            withCommissions ? formatMoney(data.commissions) : "Not reported",
+            `Reported for ${withCommissions}/${historyEvents} events`),
+          metricValue("Fees and other charges",
+            withFees ? formatMoney(data.feesAndCharges) : "Not reported",
+            `Reported for ${withFees}/${historyEvents} events`),
+          metricValue("Total reported costs",
+            withCosts ? formatMoney(data.totalCosts) : "Not reported",
+            `Reported for ${withCosts}/${historyEvents} events`),
+          metricValue("History events", String(historyEvents),
+            "Events returned by Tradier")
+        );
+        const range = start || end
+          ? `${start || "account inception"} through ${end || "today"}`
+          : "all history available from Tradier";
+        status.textContent = `${data.environment} · ${range}. Costs are fetched live and are not saved in MySQL.`
+          + (start || end ? "" : " Tradier history is limited to 10,000 events.");
+      } catch (error) {
+        metrics.replaceChildren();
+        status.textContent = `Could not load account costs from Tradier: ${error.message}`;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function formatExpirationOutcome(leg) {
+      if (!leg.expirationOutcome) return "";
+      const moneynessLabels = {
+        ITM: "in the money",
+        ATM: "at the money",
+        OTM: "out of the money"
+      };
+      const moneyness = moneynessLabels[String(leg.expirationMoneyness ?? "").toUpperCase()];
+      const outcomes = {
+        ASSIGNED: "Assigned",
+        EXERCISED: "Exercised",
+        EXPIRED: "Expired",
+        OPTION_EVENT: "Broker option event"
+      };
+      const outcome = outcomes[String(leg.expirationOutcome).toUpperCase()] ?? "Option event";
+      if (outcome === "Expired" && moneyness === "out of the money") return "Expired worthless";
+      return moneyness ? `${outcome} (${moneyness})` : outcome;
+    }
+
+    function renderJournalStats(pairs) {
+      const realized = pairs.filter(pair => pair.roundTripPnl != null);
+      const totalGross = realized.reduce((sum, pair) => sum + Number(pair.roundTripPnl), 0);
+      const grossValues = realized.map(pair => Number(pair.roundTripPnl));
+      const wins = grossValues.filter(value => value > 0).length;
+      const losses = grossValues.filter(value => value < 0).length;
+      const breakeven = grossValues.length - wins - losses;
+      const decisions = wins + losses;
+      const stats = [
+        { label: "Gross realized P/L", value: formatMoney(totalGross), color: totalGross },
+        { label: "Open pairs", value: String(pairs.filter(pair => pair.pairStatus === "OPEN").length) },
+        { label: "Closed pairs", value: String(pairs.filter(pair => pair.pairStatus === "CLOSED").length) },
+        { label: "Gross wins", value: String(wins) },
+        { label: "Gross losses", value: String(losses) },
+        { label: "Breakeven", value: String(breakeven) },
+        { label: "Gross win rate", value: decisions
+          ? `${(wins / decisions * 100).toFixed(1)}% (${wins}/${decisions})` : "—" },
+        { label: "Average gross P/L", value: realized.length
+          ? formatMoney(totalGross / realized.length) : "—" }
+      ];
+      journalStats.replaceChildren(...stats.map(({ label, value, color }) => {
+        const metric = document.createElement("div");
+        metric.className = "position-metric";
+        const name = Object.assign(document.createElement("span"), { textContent: label });
+        const amount = Object.assign(document.createElement("strong"), { textContent: value });
+        if (color != null) {
+          amount.style.color = color > 0 ? "#087830" : color < 0 ? "#b00020" : "";
+        }
+        metric.append(name, amount);
+        return metric;
+      }));
+    }
+
+    function showRoundTripDialog(pair) {
+      const opening = pair;
+      const closingOrders = pair.closingOrders;
+      const grossPnl = pair.roundTripPnl == null ? null : Number(pair.roundTripPnl);
+      const openCashFlow = cashFlowForOrders([opening]);
+      const closeCashFlow = cashFlowForOrders(closingOrders);
+      const closureDescription = closingOrders.length
+        ? `${closingOrders.length} closing order${closingOrders.length === 1 ? "" : "s"}`
+        : pair.hasOutcome ? "Closed by expiration or assignment"
+          : pair.pairStatus === "OPEN" ? "Still open"
+            : pair.pairStatus === "CANCELLED" ? "Cancelled" : "No closing fill";
+      document.querySelector("#round-trip-title").textContent =
+        `${opening.symbol} · ${opening.spreadType.replaceAll("_", " ")}`;
+      document.querySelector("#round-trip-subtitle").textContent =
+        `${pair.pairStatus} · Opened ${opening.orderCreatedAt || "date unavailable"} · ${closureDescription}`;
+
+      const summaryMetric = (label, value, className) => {
+        const metric = document.createElement("div");
+        metric.className = `round-trip-metric ${className ?? ""}`;
+        metric.append(
+          Object.assign(document.createElement("span"), { textContent: label }),
+          Object.assign(document.createElement("strong"), { textContent: value }));
+        return metric;
+      };
+      const pnlClass = grossPnl > 0 ? "positive" : grossPnl < 0 ? "negative" : "";
+      const statusClass = pair.pairStatus === "CLOSED" ? "status-closed"
+        : pair.pairStatus === "OPEN" ? "status-open" : "status-cancelled";
+      const closeCostText = closingOrders.length ? closeCashFlow.text
+        : pair.hasOutcome ? "EXPIRED" : pair.pairStatus === "OPEN" ? "OPEN" : "—";
+      const closeCostClass = closingOrders.length ? closeCashFlow.kind
+        : pair.pairStatus === "OPEN" ? "status-open" : "cash-even";
+      document.querySelector("#round-trip-pnl").replaceChildren(
+        summaryMetric("Pair status", pair.pairStatus, statusClass),
+        summaryMetric("Gross realized P/L", grossPnl == null ? "Not available" : formatMoney(grossPnl), pnlClass),
+        summaryMetric("Open cost", openCashFlow.text, openCashFlow.kind),
+        summaryMetric("Close cost", closeCostText, closeCostClass));
+
+      const tradeSection = (title, trade, pnlContribution) => {
+        const section = document.createElement("section");
+        const cashFlow = cashFlowForOrders([trade]);
+        const cashClass = cashFlow.kind === "cash-in" ? "order-kind-card-credit"
+          : cashFlow.kind === "cash-out" ? "order-kind-card-debit" : "";
+        if (cashClass) section.classList.add(cashClass);
+
+        const cardHeader = document.createElement("div");
+        cardHeader.className = "round-trip-card-header";
+        const heading = Object.assign(document.createElement("h3"), { textContent: title });
+        const flowBadge = Object.assign(document.createElement("span"), {
+          className: `round-trip-spread ${cashFlow.kind}`, textContent: cashFlow.text
+        });
+        const headerGroup = document.createElement("div");
+        headerGroup.append(heading, flowBadge);
+        const status = Object.assign(document.createElement("span"), {
+          className: "round-trip-status",
+          textContent: trade.orderStatus || "Status unavailable"
+        });
+        cardHeader.append(headerGroup, status);
+
+        const details = document.createElement("dl");
+        details.className = "round-trip-details";
+        const addDetail = (label, value, valueClass) => {
+          const item = document.createElement("div");
+          const detailValue = Object.assign(document.createElement("dd"), {
+            textContent: value || "Unavailable"
+          });
+          if (valueClass) detailValue.classList.add(valueClass);
+          item.append(
+            Object.assign(document.createElement("dt"), { textContent: label }),
+            detailValue);
+          details.append(item);
+        };
+        addDetail("Order ID", trade.tradierOrderId);
+        addDetail("Date", trade.orderCreatedAt);
+        addDetail("Broker", trade.tradierPartner);
+        addDetail("Order avg fill", trade.orderAvgFillPrice == null
+          ? "—" : formatMoney(trade.orderAvgFillPrice));
+        if (pnlContribution != null) {
+          addDetail("Gross P/L contribution", formatMoney(pnlContribution),
+            pnlContribution > 0 ? "positive" : pnlContribution < 0 ? "negative" : "");
+        }
+
+        const table = document.createElement("table");
+        table.className = "greek-table";
+        const header = document.createElement("tr");
+        ["Action", "Option", "Expiration", "Strike", "Filled qty", "Leg avg fill", "Expiration result"]
+          .forEach(label => header.append(Object.assign(document.createElement("th"), { textContent: label })));
+        const head = document.createElement("thead");
+        head.append(header);
+        const body = document.createElement("tbody");
+        trade.legs.forEach(leg => {
+          const row = document.createElement("tr");
+          row.className = ["BTO", "STC"].includes(leg.side) ? "long-leg" : "short-leg";
+          const filledQuantity = Number(leg.legExecQuantity) > 0
+            ? Number(leg.legExecQuantity)
+            : trade.orderStatus === "FILLED" ? Number(leg.legQuantity) : null;
+          [actionLabel(leg.side), leg.optionSymbol || leg.optionType || "", leg.expiration || "—",
+            leg.strike == null ? "—" : Number(leg.strike).toFixed(2),
+            filledQuantity == null ? "—" : filledQuantity.toLocaleString(),
+            leg.legAvgFillPrice == null ? "—" : formatMoney(leg.legAvgFillPrice)]
+            .forEach(value => row.append(Object.assign(document.createElement("td"), { textContent: value })));
+          const outcomeCell = Object.assign(document.createElement("td"), {
+            className: "round-trip-outcome",
+            textContent: formatExpirationOutcome(leg) || "—"
+          });
+          row.append(outcomeCell);
+          body.append(row);
+        });
+        table.append(head, body);
+        const tableWrap = document.createElement("div");
+        tableWrap.className = "round-trip-leg-table-wrap";
+        tableWrap.append(table);
+        section.append(cardHeader, details, tableWrap);
+        return section;
+      };
+
+      const cards = [
+        tradeSection("OPENING TRADE", opening, null),
+        ...closingOrders.map((trade, index) => tradeSection(
+          closingOrders.length === 1 ? "CLOSING TRADE" : `CLOSING TRADE ${index + 1}`,
+          trade, trade.linkedPnl?.[opening.tradierOrderId]))
+      ];
+      if (pair.hasOutcome && !closingOrders.length) {
+        const outcomeCard = document.createElement("section");
+        outcomeCard.className = "round-trip-outcome-card";
+        outcomeCard.append(
+          Object.assign(document.createElement("h3"), { textContent: "EXPIRATION RESULT" }),
+          Object.assign(document.createElement("p"), {
+            textContent: opening.legs.map(formatExpirationOutcome).filter(Boolean).join(" · ")
+              || "Broker reported an option outcome."
+          }));
+        cards.push(outcomeCard);
+      }
+      roundTripDialogContent.replaceChildren(...cards);
+      roundTripDialog.showModal();
+    }
+
+    async function fetchJournalFromDatabase(refreshMoneyness) {
+      const url = refreshMoneyness
+        ? "api/trades/journal?refreshMoneyness=true" : "api/trades/journal";
+      const response = await fetch(url);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || `Request failed (${response.status}).`);
+      return data;
+    }
+
+    async function loadJournal() {
+      journalStatus.textContent = "Loading journal from database…";
+      if (!journalCostsAutoLoadStarted) {
+        journalCostsAutoLoadStarted = true;
+        void loadJournalAccountCosts();
+      }
+      try {
+        journalRows = await fetchJournalFromDatabase(false);
         renderJournal();
+        journalStatus.textContent += " Loaded from database.";
+        if (!journalAutoCheckStarted) {
+          journalAutoCheckStarted = true;
+          void checkJournalUpdates();
+        }
       } catch (error) {
         journalStatus.textContent = error.message;
       }
+    }
+
+    async function checkJournalUpdates() {
+      if (journalUpdateCheckPromise) return journalUpdateCheckPromise;
+      const refreshButton = document.querySelector("#journal-refresh");
+      refreshButton.disabled = true;
+      journalStatus.textContent += " Checking Tradier for updates…";
+      journalUpdateCheckPromise = (async () => {
+        try {
+          const imported = await fetch("api/trades/journal/import", { method: "POST" });
+          const importResult = await imported.json();
+          if (!imported.ok) throw new Error(importResult.detail || `Update check failed (${imported.status}).`);
+          journalRows = await fetchJournalFromDatabase(true);
+          renderJournal();
+          journalStatus.textContent += " Tradier update check complete.";
+        } catch (error) {
+          journalStatus.textContent = `Database data remains available; Tradier update check failed: ${error.message}`;
+        } finally {
+          refreshButton.disabled = false;
+          journalUpdateCheckPromise = null;
+        }
+      })();
+      return journalUpdateCheckPromise;
     }
 
     const closeDialog = document.querySelector("#close-dialog");
@@ -957,7 +1625,7 @@
       document.querySelector("#close-order-type").value = net > 0 ? "CREDIT" : "DEBIT";
       document.querySelector("#close-limit").value = Math.abs(net).toFixed(2);
       document.querySelector("#close-summary").textContent =
-        `${order.symbol} ${order.spreadType.replaceAll("_", " ")} � closes order ${order.tradierOrderId}`;
+        `${order.symbol} ${order.spreadType.replaceAll("_", " ")} — closes order ${order.tradierOrderId}`;
       document.querySelector("#close-legs tbody").replaceChildren(...legs.map(leg => {
         const tr = document.createElement("tr");
         [actionLabel(leg.action), leg.quantity, leg.optionType, leg.strike.toFixed(2), leg.expiration]
@@ -982,12 +1650,12 @@
       closeSlider.disabled = true;
       closeSlider.min = "0";
       closeSlider.max = "0";
-      document.querySelector("#close-price-selected").textContent = "�";
+      document.querySelector("#close-price-selected").textContent = "—";
       ["bid", "mid", "ask"].forEach(name => {
         document.querySelector(`#close-price-${name}`).textContent =
-          `${name[0].toUpperCase()}${name.slice(1)}: �`;
+          `${name[0].toUpperCase()}${name.slice(1)}: —`;
       });
-      document.querySelector("#close-price-help").textContent = "Loading closing quotes�";
+      document.querySelector("#close-price-help").textContent = "Loading closing quotes…";
     }
 
     function setClosePrice(value) {
@@ -1067,7 +1735,7 @@
     }
 
     document.querySelector("#close-preview").addEventListener("click", async () => {
-      closeStatus.textContent = `Requesting Tradier ${tradeEnv.live ? "live" : "sandbox"} preview�`;
+      closeStatus.textContent = `Requesting Tradier ${tradeEnv.live ? "live" : "sandbox"} preview…`;
       closeSubmit.disabled = true;
       try {
         const result = await requestJson("api/trades/preview", closeOrderPayload());
@@ -1092,7 +1760,7 @@
       const previewId = closePreviewId;
       closePreviewId = null;
       closeSubmit.disabled = true;
-      closeStatus.textContent = "Submitting closing order�";
+      closeStatus.textContent = "Submitting closing order…";
       try {
         const result = await requestJson("api/trades/submit",
           { previewId, environment: tradeEnv.environment, confirmed: true });
@@ -1108,10 +1776,12 @@
 
     document.querySelectorAll("dialog .dialog-close").forEach(button =>
       button.addEventListener("click", () => button.closest("dialog").close()));
-    document.querySelector("#journal-refresh").addEventListener("click", () => loadJournal(true));
+    document.querySelector("#journal-refresh").addEventListener("click", checkJournalUpdates);
+    document.querySelector("#journal-costs-load").addEventListener("click", loadJournalAccountCosts);
     ["journal-symbol-filter", "journal-date-from", "journal-date-to"].forEach(id =>
       document.querySelector(`#${id}`).addEventListener("input", renderJournal));
     document.querySelector("#journal-spread-filter").addEventListener("change", renderJournal);
+    journalShowCancelled.addEventListener("change", renderJournal);
     document.querySelector("#journal-filter-clear").addEventListener("click", () => {
       resetTradeFilters("journal");
       renderJournal();
@@ -1309,7 +1979,7 @@
         row.classList.toggle("short-leg", action === "SELL_TO_OPEN");
         row.classList.toggle("long-leg", action === "BUY_TO_OPEN");
         row.querySelector('[data-field="expiration-display"]').textContent =
-          expirationForAction(action) || "�";
+          expirationForAction(action) || "—";
         if (row.dataset.strikeRole === "center-mirror") {
           row.querySelector('[data-field="strike-display"]').textContent =
             selectedStrike(row) || "Same center strike";
@@ -1332,14 +2002,14 @@
           ? `${symbol} $${Number(strike).toLocaleString(undefined, {
             maximumFractionDigits: 3
           })} ${optionType === "CALL" ? "Call" : "Put"} (${expiration})`
-          : "�";
+          : "—";
         const row = document.createElement("tr");
         row.classList.add(action === "BUY_TO_OPEN" ? "long-leg" : "short-leg");
         const values = [
           option,
           action === "BUY_TO_OPEN" ? "Buy" : "Sell",
-          legRow.querySelector('[data-field="quantity"]').value || "�",
-          "�", "�", "�", "�", "�", "�", "�", "�", "�"
+          legRow.querySelector('[data-field="quantity"]').value || "—",
+          "—", "—", "—", "—", "—", "—", "—", "—", "—"
         ];
         for (const value of values) {
           const cell = document.createElement("td");
@@ -1350,7 +2020,7 @@
       }
       const positionRow = document.createElement("tr");
       positionRow.classList.add("position-total-row");
-      for (const value of ["Position total", "", "", "", "", "", "", "", "�", "�", "�", "�"]) {
+      for (const value of ["Position total", "", "", "", "", "", "", "", "—", "—", "—", "—"]) {
         const cell = document.createElement("td");
         cell.textContent = value;
         positionRow.append(cell);
@@ -1404,12 +2074,12 @@
         row.innerHTML = `
           <td>${actionCell}</td>
           <td>${optionTypeCell}</td>
-          <td data-field="expiration-display">�</td>
+          <td data-field="expiration-display">—</td>
           ${strikeCell}
           <td><input type="number" data-field="quantity" aria-label="Leg ${i + 1} quantity"
             min="1" max="1000" step="1" data-base="${baseQuantity}"
             value="${baseQuantity * positionMultiplier}" required></td>
-          <td data-field="otm-probability" aria-label="Probability of expiring out of the money">�</td>`;
+          <td data-field="otm-probability" aria-label="Probability of expiring out of the money">—</td>`;
         body.append(row);
       }
       table.append(body);
@@ -1508,7 +2178,7 @@
       }
       symbolSuggestionPanel.hidden = false;
       symbolInput.setAttribute("aria-expanded", "true");
-      symbolSearchStatus.textContent = `Searching Tradier symbols for ${query}�`;
+      symbolSearchStatus.textContent = `Searching Tradier symbols for ${query}…`;
       symbolSearchTimer = setTimeout(async () => {
         const controller = new AbortController();
         symbolSearchController = controller;
@@ -1529,7 +2199,7 @@
             option.tabIndex = -1;
             option.dataset.symbol = suggestion.symbol;
             option.dataset.description = suggestion.description;
-            option.textContent = `${suggestion.symbol} � ${suggestion.description}`;
+            option.textContent = `${suggestion.symbol} — ${suggestion.description}`;
             option.addEventListener("mouseenter", () => setActiveSymbolSuggestion(option));
             symbolSuggestions.append(option);
           }
@@ -1659,7 +2329,7 @@
       for (const field of fields) {
         field.dataset.request = requestId;
         field.disabled = true;
-        field.replaceChildren(new Option("Loading expirations�", ""));
+        field.replaceChildren(new Option("Loading expirations…", ""));
       }
       if (!/^[A-Z][A-Z0-9.-]{0,9}$/.test(symbol)) {
         for (const field of fields) {
@@ -1928,7 +2598,7 @@
       const requestId = Number(row.dataset.strikeRequest || "0") + 1;
       row.dataset.strikeRequest = requestId;
       select.disabled = true;
-      select.replaceChildren(new Option("Loading strikes�", ""));
+      select.replaceChildren(new Option("Loading strikes…", ""));
       if (!expiration || !/^[A-Z][A-Z0-9.-]{0,9}$/.test(symbol)) {
         select.replaceChildren(new Option(
           expiration ? "Enter a valid symbol first" : "Choose expiration first", ""));
@@ -2202,7 +2872,7 @@
       }
       const interval = underlyingChartInterval.value;
       const intervalLabel = underlyingChartInterval.selectedOptions[0].textContent.toLowerCase();
-      underlyingChartStatus.textContent = `Loading today's ${intervalLabel} bars for ${symbol}�`;
+      underlyingChartStatus.textContent = `Loading today's ${intervalLabel} bars for ${symbol}…`;
       try {
         const response = await fetch(
           `api/trades/underlying-timesales?${new URLSearchParams({ symbol, interval })}`);
@@ -2329,7 +2999,7 @@
         });
         candle.append(
           svgNode("title", {},
-            `${bar.time}: O ${currency.format(open)} H ${currency.format(high)} L ${currency.format(low)} C ${currency.format(close)} � volume ${Number(bar.volume).toLocaleString()}`),
+            `${bar.time}: O ${currency.format(open)} H ${currency.format(high)} L ${currency.format(low)} C ${currency.format(close)} — volume ${Number(bar.volume).toLocaleString()}`),
           svgNode("line", {
             x1: center, x2: center, y1: y(high), y2: y(low),
             stroke: color, "stroke-width": 1
@@ -2378,7 +3048,7 @@
         });
         bar.append(
           svgNode("title", {},
-            `${currency.format(centerPrice)} � estimated volume ${totalVolume.toLocaleString()} (${volumes.up.toLocaleString()} up, ${volumes.down.toLocaleString()} down)`),
+            `${currency.format(centerPrice)} — estimated volume ${totalVolume.toLocaleString()} (${volumes.up.toLocaleString()} up, ${volumes.down.toLocaleString()} down)`),
           ...(downWidth > 0 ? [svgNode("rect", {
             x: profileRight - barWidth, y: barY, width: downWidth, height: barHeight,
             fill: "#c44747", "fill-opacity": .82
@@ -3097,11 +3767,11 @@
       const maxLossElement = document.querySelector("#position-max-loss");
       const maxGainElement = document.querySelector("#position-max-gain");
       const formatGreek = value => value == null
-        ? "�" : Number(value).toLocaleString(undefined, {
+        ? "—" : Number(value).toLocaleString(undefined, {
           signDisplay: "always", maximumFractionDigits: 4
         });
       const formatPrice = value => value == null
-        ? "�" : Number(value).toLocaleString("en-US", {
+        ? "—" : Number(value).toLocaleString("en-US", {
           style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2
         });
       const greekRows = document.querySelector("#leg-greeks");
@@ -3122,9 +3792,9 @@
           formatPrice(leg.bid),
           formatPrice(leg.ask),
           leg.bid == null || leg.ask == null
-            ? "�" : formatPrice((Number(leg.bid) + Number(leg.ask)) / 2),
-          leg.openInterest == null ? "�" : Number(leg.openInterest).toLocaleString(),
-          "Loading�",
+            ? "—" : formatPrice((Number(leg.bid) + Number(leg.ask)) / 2),
+          leg.openInterest == null ? "—" : Number(leg.openInterest).toLocaleString(),
+          "Loading…",
           formatGreek(leg.delta),
           formatGreek(leg.theta),
           formatGreek(leg.gamma),
@@ -3183,11 +3853,11 @@
       const result = await estimateExpirationProbabilities(quote, legsPayload());
       if (requestId !== positionMetricsRequest || quote !== activePositionQuote) return;
       profitElement.textContent = result.profit == null
-        ? "�" : `${(result.profit * 100).toFixed(1)}%`;
+        ? "—" : `${(result.profit * 100).toFixed(1)}%`;
       maxLossElement.textContent = result.maxLoss == null
-        ? "�" : `${(result.maxLoss * 100).toFixed(1)}%`;
+        ? "—" : `${(result.maxLoss * 100).toFixed(1)}%`;
       maxGainElement.textContent = result.maxGain == null
-        ? "�" : `${(result.maxGain * 100).toFixed(1)}%`;
+        ? "—" : `${(result.maxGain * 100).toFixed(1)}%`;
       metricsNote.textContent = [result.note, otmProbabilityError].filter(Boolean).join(" ");
     }
 
@@ -3282,7 +3952,7 @@
       const key = profitLossKey(rows);
       if (key === renderedProfitLossKey) return;
       const requestId = ++profitLossRequest;
-      profitLossStatus.textContent = "Loading underlying quote for the expiration graph�";
+      profitLossStatus.textContent = "Loading underlying quote for the expiration graph…";
       try {
         const spot = await fetchUnderlyingPrice(symbol);
         if (requestId !== profitLossRequest) return;
@@ -3309,11 +3979,11 @@
       activePositionQuote = null;
       positionMetricsRequest++;
       quoteResults.hidden = true;
-      document.querySelector("#position-profit").textContent = "�";
-      document.querySelector("#position-max-loss").textContent = "�";
-      document.querySelector("#position-max-gain").textContent = "�";
+      document.querySelector("#position-profit").textContent = "—";
+      document.querySelector("#position-max-loss").textContent = "—";
+      document.querySelector("#position-max-gain").textContent = "—";
       legContainer.querySelectorAll('[data-field="otm-probability"]').forEach(cell => {
-        cell.textContent = "�";
+        cell.textContent = "—";
         cell.removeAttribute("title");
       });
       document.querySelector("#position-metrics-note").textContent = "";
@@ -3321,9 +3991,9 @@
       positionPriceSlider.disabled = true;
       positionPriceSlider.min = "0";
       positionPriceSlider.max = "0";
-      document.querySelector("#position-price-bid").textContent = "Bid: �";
-      document.querySelector("#position-price-mid").textContent = "Mid: �";
-      document.querySelector("#position-price-ask").textContent = "Ask: �";
+      document.querySelector("#position-price-bid").textContent = "Bid: —";
+      document.querySelector("#position-price-mid").textContent = "Mid: —";
+      document.querySelector("#position-price-ask").textContent = "Ask: —";
       document.querySelector("#position-price-help").textContent =
         "The price slider enables after position quotes load.";
     }
@@ -3400,7 +4070,7 @@
         underlyingQuoteElement.hidden = true;
         return;
       }
-      const money = value => value == null ? "�" : `$${Number(value).toFixed(2)}`;
+      const money = value => value == null ? "—" : `$${Number(value).toFixed(2)}`;
       try {
         const response = await fetch(`api/trades/underlying-quote?${new URLSearchParams({ symbol })}`);
         const data = await response.json();
@@ -3527,7 +4197,7 @@
     const setStrikeOptionLabels = (select, showAtm) => {
       for (const option of select.options) {
         if (option.dataset.atm === "true") {
-          option.textContent = showAtm ? `${option.value} � ATM` : option.value;
+          option.textContent = showAtm ? `${option.value} — ATM` : option.value;
         }
       }
     };
@@ -3610,7 +4280,7 @@
       positionQuoteLoading = true;
       underlyingPriceRequests.delete(payload.symbol);
       status.dataset.error = "false";
-      status.textContent = "Refreshing position quotes for the selected legs�";
+      status.textContent = "Refreshing position quotes for the selected legs…";
       try {
         const result = await requestJson("api/trades/quote", payload);
         if (requestId !== positionQuoteRequest || payloadKey !== JSON.stringify(quotePayload())) return;
@@ -3659,7 +4329,7 @@
     function syncPositionPriceControl(value) {
       const price = Number(value);
       if (!Number.isFinite(price)) {
-        positionPriceSelected.textContent = "�";
+        positionPriceSelected.textContent = "—";
         return;
       }
       positionPriceSelected.textContent = `$${price.toFixed(2)}`;
@@ -3692,7 +4362,7 @@
       event.preventDefault();
       clearPreview();
       status.dataset.error = "false";
-      status.textContent = `Requesting Tradier ${tradeEnv.live ? "live" : "sandbox"} preview�`;
+      status.textContent = `Requesting Tradier ${tradeEnv.live ? "live" : "sandbox"} preview…`;
       const button = document.querySelector("#preview-button");
       button.disabled = true;
       try {
@@ -3707,7 +4377,7 @@
           return tr;
         }));
         document.querySelector("#preview-order-summary").textContent =
-          `${payload.symbol} ${payload.spreadType.replaceAll("_", " ")} � ${payload.orderType} at limit ${payload.limitPrice.toFixed(2)}`;
+          `${payload.symbol} ${payload.spreadType.replaceAll("_", " ")} — ${payload.orderType} at limit ${payload.limitPrice.toFixed(2)}`;
         document.querySelector("#broker-request").textContent =
           `POST /v1/accounts/${"{accountId}"}/orders\n` + JSON.stringify(result.brokerRequest, null, 2);
         document.querySelector("#broker-preview").textContent =
@@ -3731,7 +4401,7 @@
       activePreviewId = null;
       event.currentTarget.disabled = true;
       status.dataset.error = "false";
-      status.textContent = tradeEnv.live ? "Submitting confirmed live order�" : "Submitting confirmed paper order�";
+      status.textContent = tradeEnv.live ? "Submitting confirmed live order…" : "Submitting confirmed paper order…";
       try {
         const result = await requestJson("api/trades/submit", {
           previewId,
@@ -3776,6 +4446,7 @@
       }
     });
     focusSymbolInput();
+    if (restoreSavedTab) setTimeout(() => showTab(savedTab), 0);
   </script>
 </body>
 </html>

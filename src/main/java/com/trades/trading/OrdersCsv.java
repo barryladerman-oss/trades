@@ -83,16 +83,26 @@ public class OrdersCsv {
     /** Keys of the filled legs (trade date, option symbol, buy/sell, quantity), used to avoid double-importing. */
     public static Map<String, Integer> filledLegKeys(List<ObjectNode> orders) {
         Map<String, Integer> keys = new HashMap<>();
+        filledLegsByKey(orders).forEach((key, legs) -> keys.put(key, legs.size()));
+        return keys;
+    }
+
+    public static Map<String, List<CoveredLeg>> filledLegsByKey(List<ObjectNode> orders) {
+        Map<String, List<CoveredLeg>> covered = new HashMap<>();
         for (ObjectNode order : orders) {
+            int legIndex = 0;
             for (var leg : order.path("leg")) {
-                if ("filled".equals(leg.path("status").asText()) && leg.hasNonNull("exec_quantity")) {
-                    keys.merge(fillKey(leg.path("transaction_date").asText(), leg.path("option_symbol").asText(),
-                            leg.path("side").asText().startsWith("buy"),
-                            new BigDecimal(leg.path("exec_quantity").asText())), 1, Integer::sum);
+                if ("filled".equals(leg.path("status").asText()) && leg.hasNonNull("exec_quantity")
+                        && leg.path("exec_quantity").decimalValue().signum() > 0) {
+                    String key = fillKey(leg.path("transaction_date").asText(), leg.path("option_symbol").asText(),
+                            leg.path("side").asText().startsWith("buy"), leg.path("exec_quantity").decimalValue());
+                    covered.computeIfAbsent(key, ignored -> new ArrayList<>())
+                            .add(new CoveredLeg(order.path("id").asText(), legIndex));
                 }
+                legIndex++;
             }
         }
-        return keys;
+        return covered;
     }
 
     /** Date is either an ISO instant (converted to the market's trade date) or a plain yyyy-MM-dd trade date. */
@@ -101,6 +111,9 @@ public class OrdersCsv {
                 ? Instant.parse(date).atZone(MARKET_ZONE).toLocalDate().toString() : date;
         return tradeDate + "|" + optionSymbol + "|" + (buy ? "B" : "S") + "|"
                 + quantity.abs().stripTrailingZeros().toPlainString();
+    }
+
+    public record CoveredLeg(String orderId, int legIndex) {
     }
 
     private ObjectNode order(String id, List<Map<String, String>> legs) {

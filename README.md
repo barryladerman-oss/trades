@@ -174,6 +174,11 @@ option midpoint values as the position basis. Calendar, diagonal, and double
 diagonal expiration P/L is shown at the short-leg expiration; farther-dated
 legs are valued with Black-Scholes and their quoted implied volatility. The
 graph waits for those quotes rather than drawing an intrinsic-only vertical.
+Both order-entry and selected-position P/L graphs also shade the one-standard-
+deviation expected underlying-price range through the nearest option expiration.
+The range uses the quantity-weighted implied volatility of the selected options
+expiring on that date, and is omitted with an explanatory status when those
+quotes do not provide valid implied volatility.
 The summary replaces redundant position Greek cards with estimated
 probabilities of profit, maximum loss, and maximum gain at expiration. These
 are labeled "Prob Profit", "Prob Max Loss", and "Prob Max Gain:" and are
@@ -206,6 +211,24 @@ API provides the same quote and two-step order flow:
 - `POST /api/trades/submit` with `{"previewId":"…","environment":"SANDBOX","confirmed":true}`
   submits that exact, unexpired preview. `environment` must match the server
   (`SANDBOX` or `LIVE`); `GET /api/trades/environment` reports it.
+
+## Trading journal
+
+The journal reports gross realized P/L from FIFO opening/closing pairings.
+Account-level commissions and fees can be loaded from Tradier for all available
+history or a selected date range using
+`GET /api/trades/journal/costs?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`.
+Without dates, the Tradier history response is limited to 10,000 events. The
+summary includes event coverage because Tradier may omit cost fields for some
+events; account costs are fetched live and are not stored in MySQL.
+
+Explicit broker option events are shown as expired, assigned, or exercised;
+other option events are labeled when their specific outcome is not present.
+ITM/OTM is based on the underlying's daily close on the option expiration date,
+and remains unavailable if that close cannot be retrieved. Option outcome
+events, expiration closes, and FIFO opening/closing pairings are stored in
+MySQL. Cached expiration closes and pairings are reused until the next journal
+import refreshes them.
 
 ## Test
 

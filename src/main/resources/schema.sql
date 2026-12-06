@@ -348,6 +348,58 @@ CREATE TABLE IF NOT EXISTS tradingJournalLegs (
         FOREIGN KEY (tradeEnvironmentsFk) REFERENCES tradeEnvironments(pk)
 );
 
+CREATE TABLE IF NOT EXISTS tradingJournalOptionOutcomes (
+    optionSymbol VARCHAR(30) NOT NULL,
+    tradeEnvironmentsFk INT NOT NULL,
+    outcome VARCHAR(30) NOT NULL,
+    eventDate TIMESTAMP NULL,
+    eventJson TEXT NOT NULL,
+    PRIMARY KEY (optionSymbol, tradeEnvironmentsFk),
+    CONSTRAINT fkTradingJournalOptionOutcomesTradeEnvironments
+        FOREIGN KEY (tradeEnvironmentsFk) REFERENCES tradeEnvironments(pk)
+);
+
+CREATE TABLE IF NOT EXISTS tradingJournalUnderlyingCloses (
+    symbol VARCHAR(10) NOT NULL,
+    expirationDate DATE NOT NULL,
+    tradeEnvironmentsFk INT NOT NULL,
+    closePrice DECIMAL(14, 4) NOT NULL,
+    fetchedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (symbol, expirationDate, tradeEnvironmentsFk),
+    CONSTRAINT fkTradingJournalUnderlyingClosesTradeEnvironments
+        FOREIGN KEY (tradeEnvironmentsFk) REFERENCES tradeEnvironments(pk)
+);
+
+CREATE TABLE IF NOT EXISTS tradingJournalPairings (
+    tradeEnvironmentsFk INT NOT NULL,
+    openingOrderId VARCHAR(40) NOT NULL,
+    closingOrderId VARCHAR(40) NOT NULL,
+    matchedQuantity DECIMAL(16, 4) NOT NULL,
+    grossPnl DECIMAL(18, 8) NOT NULL,
+    PRIMARY KEY (tradeEnvironmentsFk, openingOrderId, closingOrderId),
+    CONSTRAINT fkTradingJournalPairingsTradeEnvironments
+        FOREIGN KEY (tradeEnvironmentsFk) REFERENCES tradeEnvironments(pk)
+);
+
+CREATE TABLE IF NOT EXISTS tradingJournalPairingSnapshots (
+    tradeEnvironmentsFk INT NOT NULL PRIMARY KEY,
+    calculatedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fkTradingJournalPairingSnapshotsTradeEnvironments
+        FOREIGN KEY (tradeEnvironmentsFk) REFERENCES tradeEnvironments(pk)
+);
+
+DROP VIEW IF EXISTS tradingJournalLegDetails;
+DROP VIEW IF EXISTS tradingJournalOrders;
+
+ALTER TABLE tradingJournalLegs DROP COLUMN IF EXISTS orderCommission;
+ALTER TABLE tradingJournalLegs DROP COLUMN IF EXISTS orderFees;
+ALTER TABLE tradingJournalLegs DROP COLUMN IF EXISTS legCommission;
+ALTER TABLE tradingJournalLegs DROP COLUMN IF EXISTS legFees;
+ALTER TABLE tradingJournalLegs DROP COLUMN IF EXISTS orderCostDetails;
+ALTER TABLE tradingJournalLegs DROP COLUMN IF EXISTS historyCostDetails;
+ALTER TABLE tradingJournalPairings DROP COLUMN IF EXISTS commission;
+ALTER TABLE tradingJournalPairings DROP COLUMN IF EXISTS fees;
+
 UPDATE tradingJournalLegs SET side = 'BTO' WHERE side = 'buy_to_open';
 UPDATE tradingJournalLegs SET side = 'STO' WHERE side = 'sell_to_open';
 UPDATE tradingJournalLegs SET side = 'BTC' WHERE side = 'buy_to_close';
@@ -364,7 +416,11 @@ SELECT
         WHERE ts.tradierOrderId = l.tradierOrderId AND ts.environment = env.code) AS tradierPartner,
     env.code AS environment,
     UPPER(l.orderClass) AS orderClass,
+    UPPER(l.orderKind) AS orderKind,
     UPPER(l.orderStatus) AS orderStatus,
+    l.orderQuantity,
+    l.orderAvgFillPrice,
+    l.orderExecQuantity,
     l.side,
     opt.code AS optionType,
     act.code AS action,
@@ -376,13 +432,17 @@ SELECT
     l.legAvgFillPrice,
     l.legExecQuantity,
     l.legRemainingQuantity,
-    l.orderCreatedAt
+    outcome.outcome AS expirationOutcome,
+    l.orderCreatedAt,
+    l.orderTransactionAt
 FROM tradingJournalLegs AS l
 INNER JOIN ivTrackedSymbols AS s ON s.pk = l.ivTrackedSymbolsFk
 INNER JOIN spreadTypes AS st ON st.pk = l.spreadTypesFk
 INNER JOIN tradeEnvironments AS env ON env.pk = l.tradeEnvironmentsFk
 LEFT JOIN optionTypes AS opt ON opt.pk = l.optionTypesFk
-LEFT JOIN openingActions AS act ON act.pk = l.openingActionsFk;
+LEFT JOIN openingActions AS act ON act.pk = l.openingActionsFk
+LEFT JOIN tradingJournalOptionOutcomes AS outcome
+    ON outcome.optionSymbol = l.optionSymbol AND outcome.tradeEnvironmentsFk = l.tradeEnvironmentsFk;
 
 CREATE OR REPLACE VIEW tradingJournalOrders AS
 SELECT
