@@ -90,6 +90,60 @@ class TradierSandboxClientTests {
     }
 
     @Test
+    void fetchesAccountHistoryWithOptionalDateRange() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        TradierSandboxClient client = new TradierSandboxClient(builder,
+                new TradierProperties("ACCT", "sandbox-token"));
+        LocalDate start = LocalDate.of(2026, 10, 1);
+        LocalDate end = LocalDate.of(2026, 10, 31);
+        server.expect(requestTo(org.hamcrest.Matchers.containsString(
+                        "https://sandbox.tradier.com/v1/accounts/ACCT/history")))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(queryParam("page", "1"))
+                .andExpect(queryParam("limit", "1000"))
+                .andExpect(queryParam("start", start.toString()))
+                .andExpect(queryParam("end", end.toString()))
+                .andExpect(header("Authorization", "Bearer sandbox-token"))
+                .andRespond(withSuccess("{\"history\":{\"event\":[]}}",
+                        org.springframework.http.MediaType.APPLICATION_JSON));
+
+        assertEquals(0, client.accountHistory("SANDBOX", start, end).path("history").path("event").size());
+        server.verify();
+    }
+
+    @Test
+    void fetchesAccountHistoryAcrossPagesUpToTheEventCap() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        TradierSandboxClient client = new TradierSandboxClient(builder,
+                new TradierProperties("ACCT", "sandbox-token"));
+        StringBuilder fullPage = new StringBuilder("{\"history\":{\"event\":[");
+        for (int i = 0; i < 1000; i++) {
+            if (i > 0) {
+                fullPage.append(',');
+            }
+            fullPage.append("{\"id\":").append(i).append('}');
+        }
+        fullPage.append("]}}");
+        server.expect(requestTo(org.hamcrest.Matchers.containsString(
+                        "https://sandbox.tradier.com/v1/accounts/ACCT/history")))
+                .andExpect(queryParam("page", "1"))
+                .andExpect(queryParam("limit", "1000"))
+                .andRespond(withSuccess(fullPage.toString(),
+                        org.springframework.http.MediaType.APPLICATION_JSON));
+        server.expect(requestTo(org.hamcrest.Matchers.containsString(
+                        "https://sandbox.tradier.com/v1/accounts/ACCT/history")))
+                .andExpect(queryParam("page", "2"))
+                .andExpect(queryParam("limit", "1000"))
+                .andRespond(withSuccess("{\"history\":{\"event\":{\"id\":1000}}}",
+                        org.springframework.http.MediaType.APPLICATION_JSON));
+
+        assertEquals(1001, client.accountHistory("SANDBOX").path("history").path("event").size());
+        server.verify();
+    }
+
+    @Test
     void looksUpSymbolsForIncrementalQueries() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
@@ -186,6 +240,28 @@ class TradierSandboxClientTests {
                         new BigDecimal("600.5"), new BigDecimal("600.2"),
                         new BigDecimal("600.45"), 900)),
                 client.underlyingTimesales("spy"));
+        server.verify();
+    }
+
+    @Test
+    void fetchesUnderlyingCloseForAnExpirationDate() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        TradierSandboxClient client = new TradierSandboxClient(builder,
+                new TradierProperties("", "sandbox-token"));
+        LocalDate expiration = LocalDate.of(2026, 11, 9);
+        server.expect(requestTo(org.hamcrest.Matchers.containsString(
+                        "https://sandbox.tradier.com/v1/markets/history")))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(queryParam("symbol", "SPY"))
+                .andExpect(queryParam("interval", "daily"))
+                .andExpect(queryParam("start", expiration.toString()))
+                .andExpect(queryParam("end", expiration.toString()))
+                .andRespond(withSuccess("""
+                        {"history":{"day":{"date":"2026-11-09","close":600.25}}}
+                        """, org.springframework.http.MediaType.APPLICATION_JSON));
+
+        assertEquals(new BigDecimal("600.25"), client.underlyingClose("spy", expiration));
         server.verify();
     }
 

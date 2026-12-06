@@ -40,7 +40,9 @@ public interface TradingJournalMapper {
                 tradierOrderId, tradierLegId, legIndex, ivTrackedSymbolsFk, spreadTypesFk, optionTypesFk,
                 openingActionsFk, tradeEnvironmentsFk, orderClass, orderKind, orderStatus, orderDuration,
                 orderQuantity, orderPrice, orderAvgFillPrice, orderExecQuantity, orderCreatedAt,
-                orderTransactionAt, side, optionSymbol, expiration, strike, legStatus, legQuantity,
+                orderTransactionAt,
+                side, optionSymbol, expiration, strike,
+                legStatus, legQuantity,
                 legAvgFillPrice, legExecQuantity, legRemainingQuantity, legJson)
             VALUES (
                 #{leg.tradierOrderId}, #{leg.tradierLegId}, #{leg.legIndex}, #{leg.symbolPk},
@@ -50,7 +52,8 @@ public interface TradingJournalMapper {
                 (SELECT pk FROM tradeEnvironments WHERE code = #{leg.environment}),
                 #{leg.orderClass}, #{leg.orderKind}, #{leg.orderStatus}, #{leg.orderDuration},
                 #{leg.orderQuantity}, #{leg.orderPrice}, #{leg.orderAvgFillPrice}, #{leg.orderExecQuantity},
-                #{leg.orderCreatedAt}, #{leg.orderTransactionAt}, #{leg.side}, #{leg.optionSymbol},
+                #{leg.orderCreatedAt}, #{leg.orderTransactionAt}, #{leg.side},
+                #{leg.optionSymbol},
                 #{leg.expiration}, #{leg.strike}, #{leg.legStatus}, #{leg.legQuantity},
                 #{leg.legAvgFillPrice}, #{leg.legExecQuantity}, #{leg.legRemainingQuantity}, #{leg.legJson})
             ON DUPLICATE KEY UPDATE
@@ -83,12 +86,34 @@ public interface TradingJournalMapper {
             """)
     int upsertLeg(@Param("leg") ImportedLeg leg);
 
+    @Insert("""
+            INSERT INTO tradingJournalOptionOutcomes (optionSymbol, tradeEnvironmentsFk, outcome, eventDate, eventJson)
+            VALUES (#{optionSymbol}, (SELECT pk FROM tradeEnvironments WHERE code = #{environment}),
+                    #{outcome}, #{eventDate}, #{eventJson})
+            ON DUPLICATE KEY UPDATE
+                outcome = VALUES(outcome),
+                eventDate = VALUES(eventDate),
+                eventJson = VALUES(eventJson)
+            """)
+    int upsertOptionOutcome(@Param("optionSymbol") String optionSymbol,
+                            @Param("environment") String environment,
+                            @Param("outcome") String outcome,
+                            @Param("eventDate") LocalDateTime eventDate,
+                            @Param("eventJson") String eventJson);
+
+    @Delete("DELETE FROM tradingJournalPairings")
+    int deleteJournalPairings();
+
+    @Delete("DELETE FROM tradingJournalPairingSnapshots")
+    int deleteJournalPairingSnapshots();
+
     record ImportedLeg(
             String tradierOrderId, String tradierLegId, int legIndex, int symbolPk, String spreadType,
             String optionType, String action, String environment, String orderClass, String orderKind,
             String orderStatus, String orderDuration, BigDecimal orderQuantity, BigDecimal orderPrice,
             BigDecimal orderAvgFillPrice, BigDecimal orderExecQuantity, LocalDateTime orderCreatedAt,
-            LocalDateTime orderTransactionAt, String side, String optionSymbol, LocalDate expiration,
+            LocalDateTime orderTransactionAt,
+            String side, String optionSymbol, LocalDate expiration,
             BigDecimal strike, String legStatus, BigDecimal legQuantity, BigDecimal legAvgFillPrice,
             BigDecimal legExecQuantity, BigDecimal legRemainingQuantity, String legJson) {
     }

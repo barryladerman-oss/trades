@@ -1,6 +1,9 @@
 package com.trades.trading;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -31,6 +34,8 @@ public class TradierSandboxClient implements TradierGateway {
     private static final ZoneId MARKET_TIME_ZONE = ZoneId.of("America/New_York");
     private static final LocalTime MARKET_OPEN = LocalTime.of(9, 30);
     private static final LocalTime MARKET_CLOSE = LocalTime.of(16, 0);
+    private static final int ACCOUNT_HISTORY_PAGE_LIMIT = 1000;
+    private static final int ACCOUNT_HISTORY_MAX_EVENTS = 10000;
 
     private final RestClient restClient;
     private final RestClient sandboxClient;
@@ -229,6 +234,33 @@ public class TradierSandboxClient implements TradierGateway {
     }
 
     @Override
+    public BigDecimal underlyingClose(String symbol, LocalDate date) {
+        requireApiToken();
+        JsonNode response = restClient.get()
+                .uri(uriBuilder -> uriBuilder.path("/markets/history")
+                        .queryParam("symbol", symbol.toUpperCase(Locale.ROOT))
+                        .queryParam("interval", "daily")
+                        .queryParam("start", date)
+                        .queryParam("end", date)
+                        .build())
+                .headers(headers -> headers.setBearerAuth(Objects.requireNonNull(properties.token())))
+                .accept(MediaType.APPLICATION_JSON)
+                .retrieve()
+                .body(JsonNode.class);
+        JsonNode dayNode = response == null ? null : response.path("history").path("day");
+        if (dayNode == null || dayNode.isMissingNode() || dayNode.isNull()) {
+            return null;
+        }
+        if (dayNode.isObject()) {
+            return decimalOrNull(dayNode.path("close"));
+        }
+        if (dayNode.isArray()) {
+            return dayNode.isEmpty() ? null : decimalOrNull(dayNode.get(0).path("close"));
+        }
+        throw new TradierRequestException("Tradier returned an invalid underlying history response.");
+    }
+
+    @Override
     public BigDecimal underlyingThirtyDayAtmIv(String symbol) {
         requireApiToken();
         BigDecimal underlying = underlyingPrice(symbol);
@@ -361,21 +393,71 @@ public class TradierSandboxClient implements TradierGateway {
 
     @Override
     public JsonNode accountHistory(String environment) {
+        return accountHistory(environment, null, null);
+    }
+
+    @Override
+    public JsonNode accountHistory(String environment, LocalDate startDate, LocalDate endDate) {
         String accountId = properties.accountIdFor(environment);
         String token = properties.tokenFor(environment);
         if (!properties.available(environment) || !accountId.matches("[A-Za-z0-9-]+")) {
             throw new IllegalStateException("Tradier " + environment + " credentials are not configured.");
         }
-        JsonNode response = (TradierProperties.LIVE.equals(environment) ? liveClient : sandboxClient).get()
-                .uri("/accounts/{accountId}/history?limit=10000", accountId)
-                .headers(headers -> headers.setBearerAuth(token))
-                .accept(MediaType.APPLICATION_JSON)
-                .retrieve()
-                .body(JsonNode.class);
-        if (response == null || response.has("errors")) {
-            throw new TradierRequestException("Tradier did not return the " + environment + " account history.");
+        RestClient client = TradierProperties.LIVE.equals(environment) ? liveClient : sandboxClient;
+        ObjectNode combinedResponse = null;
+        ArrayNode events = JsonNodeFactory.instance.arrayNode();
+        for (int page = 1; events.size() < ACCOUNT_HISTORY_MAX_EVENTS; page++) {
+            int currentPage = page;
+            JsonNode response = client.get()
+                    .uri(uriBuilder -> {
+                        var builder = uriBuilder.path("/accounts/{accountId}/history")
+                                .queryParam("page", currentPage)
+                                .queryParam("limit", ACCOUNT_HISTORY_PAGE_LIMIT);
+                        if (startDate != null) {
+                            builder.queryParam("start", startDate);
+                        }
+                        if (endDate != null) {
+                            builder.queryParam("end", endDate);
+                        }
+                        return builder.build(accountId);
+                    })
+                    .headers(headers -> headers.setBearerAuth(token))
+                    .accept(MediaType.APPLICATION_JSON)
+                    .retrieve()
+                    .body(JsonNode.class);
+            if (response == null || response.has("errors") || !response.isObject()) {
+                throw new TradierRequestException("Tradier did not return the " + environment + " account history.");
+            }
+            if (combinedResponse == null) {
+                combinedResponse = (ObjectNode) response.deepCopy();
+            }
+            JsonNode pageEvents = response.path("history").path("event");
+            int pageEventCount = 0;
+            if (pageEvents.isArray()) {
+                for (JsonNode event : pageEvents) {
+                    if (events.size() == ACCOUNT_HISTORY_MAX_EVENTS) {
+                        break;
+                    }
+                    events.add(event.deepCopy());
+                    pageEventCount++;
+                }
+            } else if (pageEvents.isObject()) {
+                events.add(pageEvents.deepCopy());
+                pageEventCount = 1;
+            }
+            if (pageEventCount < ACCOUNT_HISTORY_PAGE_LIMIT) {
+                break;
+            }
         }
-        return response;
+        if (combinedResponse == null) {
+            throw new TradierRequestException("Tradier returned no account history pages for " + environment + ".");
+        }
+        ObjectNode combinedHistory = combinedResponse.path("history").isObject()
+                ? (ObjectNode) combinedResponse.path("history").deepCopy()
+                : JsonNodeFactory.instance.objectNode();
+        combinedHistory.set("event", events);
+        combinedResponse.set("history", combinedHistory);
+        return combinedResponse;
     }
 
     @Override

@@ -17,6 +17,10 @@ public interface TradierGateway {
 
     UnderlyingQuote underlyingQuote(String symbol);
 
+    default BigDecimal underlyingClose(String symbol, LocalDate date) {
+        return null;
+    }
+
     BigDecimal underlyingThirtyDayAtmIv(String symbol);
 
     List<UnderlyingBar> underlyingTimesales(String symbol);
@@ -27,6 +31,10 @@ public interface TradierGateway {
 
     default JsonNode accountHistory(String environment) {
         throw new UnsupportedOperationException("Account history is not supported.");
+    }
+
+    default JsonNode accountHistory(String environment, LocalDate startDate, LocalDate endDate) {
+        return accountHistory(environment);
     }
 
     default JsonNode accountOrders(String environment) {
